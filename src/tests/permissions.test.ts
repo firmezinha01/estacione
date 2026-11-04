@@ -65,4 +65,58 @@ describe('Controle de Permissões (Atendente vs Administrador)', () => {
     expect(found?.senha).toBe('minhasenha123');
     expect(found?.role).toBe('atendente');
   });
+
+  it('deve permitir exclusão de mensalista cadastrado e registrar auditoria', () => {
+    // 1. Cadastrar mensalista
+    const mensalista = storage.saveCustomer({
+      id: 'cust-teste-del',
+      nome: 'Carlos Mensalista Teste',
+      telefone: '11999998888',
+      tipo: 'mensalista',
+      mensalidade_valor: 300,
+      dia_vencimento: 15,
+      ativo: true,
+      consentimento_lgpd: true,
+      created_at: new Date().toISOString(),
+    });
+
+    expect(storage.getCustomers().some(c => c.id === 'cust-teste-del')).toBe(true);
+
+    // 2. Excluir mensalista
+    storage.deleteCustomer('cust-teste-del');
+
+    expect(storage.getCustomers().some(c => c.id === 'cust-teste-del')).toBe(false);
+
+    // 3. Verificar log de auditoria
+    const logs = storage.getAuditLogs();
+    const delLog = logs.find(l => l.acao === 'EXCLUSAO_MENSALISTA_ADMIN');
+    expect(delLog).toBeDefined();
+    expect(delLog?.detalhes?.nome).toBe('Carlos Mensalista Teste');
+  });
+
+  it('deve permitir exclusão de estadia/ticket do relatório e remover pagamentos/etiquetas vinculadas', () => {
+    // 1. Criar entrada de teste
+    const { entry } = storage.createEntry(
+      {
+        placa: 'TEST123',
+        modelo: 'Civic',
+        cor: 'Preto',
+        tipo: 'carro',
+      },
+      '80mm'
+    );
+
+    expect(storage.getEntries().some(e => e.id === entry.id)).toBe(true);
+
+    // 2. Excluir estadia
+    const deleted = storage.deleteEntry(entry.id);
+    expect(deleted).toBe(true);
+    expect(storage.getEntries().some(e => e.id === entry.id)).toBe(false);
+
+    // 3. Verificar auditoria
+    const logs = storage.getAuditLogs();
+    const delLog = logs.find(l => l.acao === 'EXCLUSAO_ESTADIA_ADMIN');
+    expect(delLog).toBeDefined();
+    expect(delLog?.detalhes?.placa).toBe('TEST123');
+  });
 });

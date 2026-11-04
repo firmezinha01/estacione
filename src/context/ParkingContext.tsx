@@ -67,6 +67,7 @@ interface ParkingContextType {
     acrescimo?: number
   ) => { success: boolean; message: string; entry?: Entry };
   cancelEntry: (entryId: string, motivo: string) => boolean;
+  deleteEntry: (entryId: string) => boolean;
   saveCustomer: (customer: Customer) => Customer;
   deleteCustomer: (id: string) => void;
   resetDatabase: () => void;
@@ -319,6 +320,12 @@ export const ParkingProvider: React.FC<{ children: ReactNode }> = ({ children })
     return true;
   };
 
+  const deleteEntryHandler = (entryId: string) => {
+    const success = storage.deleteEntry(entryId);
+    refreshData();
+    return success;
+  };
+
   const saveCustomerHandler = (customer: Customer) => {
     const saved = storage.saveCustomer(customer);
     refreshData();
@@ -377,6 +384,7 @@ export const ParkingProvider: React.FC<{ children: ReactNode }> = ({ children })
         createVehicleEntry,
         checkoutEntry,
         cancelEntry,
+        deleteEntry: deleteEntryHandler,
         saveCustomer: saveCustomerHandler,
         deleteCustomer: deleteCustomerHandler,
         resetDatabase: resetDatabaseHandler,

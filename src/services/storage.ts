@@ -19,6 +19,7 @@ import {
   pushEntryToSupabase,
   pushCheckoutToSupabase,
   pushCancelEntryToSupabase,
+  deleteEntryFromSupabase,
   pushSettingsToSupabase,
   pushAuditLogToSupabase,
 } from './supabaseSync';
@@ -429,10 +430,21 @@ class StorageService {
   }
 
   deleteCustomer(id: string): void {
+    const customer = this.getCustomers().find(c => c.id === id);
     const list = this.getCustomers().filter(c => c.id !== id);
     this.setItem(STORAGE_KEYS.CUSTOMERS, list);
+
+    // Disassociate customer from any vehicles they had registered
+    const vehicles = this.getItem<Vehicle[]>(STORAGE_KEYS.VEHICLES, initialVehicles);
+    const updatedVehicles = vehicles.map(v => (v.cliente_id === id ? { ...v, cliente_id: undefined } : v));
+    this.setItem(STORAGE_KEYS.VEHICLES, updatedVehicles);
+
     deleteCustomerFromSupabase(id).catch(() => {});
-    this.addAuditLog('EXCLUSAO_CLIENTE_LGPD', { id });
+    this.addAuditLog('EXCLUSAO_MENSALISTA_ADMIN', {
+      id,
+      nome: customer?.nome,
+      telefone: customer?.telefone,
+    });
   }
 
   // Vehicles
@@ -833,6 +845,34 @@ class StorageService {
 
     pushCancelEntryToSupabase(entryId, motivo).catch(() => {});
     this.addAuditLog('CANCELAMENTO_TICKET', { entryId, motivo });
+    return true;
+  }
+
+  deleteEntry(entryId: string): boolean {
+    const entries = this.getEntries();
+    const target = entries.find(e => e.id === entryId);
+    if (!target) return false;
+
+    const raw = this.getItem<Entry[]>(STORAGE_KEYS.ENTRIES, initialEntries);
+    const updated = raw.filter(e => e.id !== entryId);
+    this.setItem(STORAGE_KEYS.ENTRIES, updated);
+
+    // Remove associated payments and labels
+    const payments = this.getItem<Payment[]>(STORAGE_KEYS.PAYMENTS, initialPayments);
+    const updatedPayments = payments.filter(p => p.entry_id !== entryId);
+    this.setItem(STORAGE_KEYS.PAYMENTS, updatedPayments);
+
+    const labels = this.getItem<Label[]>(STORAGE_KEYS.LABELS, initialLabels);
+    const updatedLabels = labels.filter(l => l.entry_id !== entryId);
+    this.setItem(STORAGE_KEYS.LABELS, updatedLabels);
+
+    deleteEntryFromSupabase(entryId).catch(() => {});
+    this.addAuditLog('EXCLUSAO_ESTADIA_ADMIN', {
+      entryId,
+      placa: target.vehicle?.placa,
+      ticket: target.label?.codigo_unico,
+      status: target.status,
+    });
     return true;
   }
 

@@ -262,6 +262,17 @@ export async function pushCancelEntryToSupabase(
   }
 }
 
+export async function deleteEntryFromSupabase(entryId: string): Promise<void> {
+  if (!supabase) return;
+  try {
+    await supabase.from('payments').delete().eq('entrada_id', entryId);
+    await supabase.from('labels').delete().eq('entry_id', entryId);
+    await supabase.from('entries').delete().eq('id', entryId);
+  } catch (err) {
+    console.warn('Erro ao deletar estadia no Supabase:', err);
+  }
+}
+
 export async function pushSettingsToSupabase(settings: Settings): Promise<void> {
   if (!supabase) return;
   try {

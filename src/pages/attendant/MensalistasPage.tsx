@@ -11,6 +11,7 @@ import {
   Edit,
   DollarSign,
   X,
+  Trash2,
 } from 'lucide-react';
 import { useParking } from '../../context/ParkingContext';
 import { Customer, Vehicle } from '../../types/parking';
@@ -21,7 +22,8 @@ interface MensalistasPageProps {
 }
 
 export const MensalistasPage: React.FC<MensalistasPageProps> = ({ onQuickCheckIn }) => {
-  const { customers, vehicles, saveCustomer, settings } = useParking();
+  const { customers, vehicles, saveCustomer, deleteCustomer, settings, currentUser } = useParking();
+  const isAdmin = currentUser.role === 'admin';
   const [searchTerm, setSearchTerm] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
@@ -98,6 +100,24 @@ export const MensalistasPage: React.FC<MensalistasPageProps> = ({ onQuickCheckIn
       ...customer,
       ativo: !customer.ativo,
     });
+  };
+
+  const handleDelete = (customer: Customer) => {
+    if (!isAdmin) {
+      alert('Acesso Restrito: Apenas administradores com acesso total podem excluir mensalistas.');
+      return;
+    }
+
+    if (
+      window.confirm(
+        `Tem certeza que deseja EXCLUIR permanentemente o mensalista "${customer.nome}"?\n\nEsta ação removerá o cadastro do mensalista e os vínculos dos seus veículos.`
+      )
+    ) {
+      deleteCustomer(customer.id);
+      if (modalOpen) {
+        setModalOpen(false);
+      }
+    }
   };
 
   return (
@@ -241,7 +261,19 @@ export const MensalistasPage: React.FC<MensalistasPageProps> = ({ onQuickCheckIn
               </div>
 
               {/* Card Footer Actions */}
-              <div className="mt-4 pt-2.5 border-t border-slate-800/80 flex justify-end gap-2">
+              <div className="mt-4 pt-2.5 border-t border-slate-800/80 flex items-center justify-between gap-2">
+                <div>
+                  {isAdmin && (
+                    <button
+                      onClick={() => handleDelete(customer)}
+                      className="px-2.5 py-1.5 bg-red-950/40 hover:bg-red-900/60 text-red-400 hover:text-red-300 border border-red-800/40 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                      title="Excluir mensalista (Acesso Administrador)"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Excluir</span>
+                    </button>
+                  )}
+                </div>
                 <button
                   onClick={() => handleEdit(customer)}
                   className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors"
@@ -368,20 +400,35 @@ export const MensalistasPage: React.FC<MensalistasPageProps> = ({ onQuickCheckIn
                 />
               </div>
 
-              <div className="pt-2 flex justify-end gap-2 border-t border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl text-xs shadow"
-                >
-                  Salvar Mensalista
-                </button>
+              <div className="pt-2 flex items-center justify-between gap-2 border-t border-slate-800">
+                <div>
+                  {isAdmin && editingCustomer && (
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(editingCustomer)}
+                      className="px-3 py-2 bg-red-950/60 hover:bg-red-900/80 text-red-300 border border-red-800/80 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                      title="Excluir mensalista"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Excluir</span>
+                    </button>
+                  )}
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setModalOpen(false)}
+                    className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl text-xs shadow"
+                  >
+                    Salvar Mensalista
+                  </button>
+                </div>
               </div>
             </form>
           </div>

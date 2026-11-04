@@ -12,6 +12,7 @@ import {
   Building2,
   ArrowRightCircle,
   TrendingUp,
+  Trash2,
 } from 'lucide-react';
 import { useParking } from '../../context/ParkingContext';
 import { Entry } from '../../types/parking';
@@ -23,7 +24,8 @@ interface ReportsPageProps {
 }
 
 export const ReportsPage: React.FC<ReportsPageProps> = ({ onSelectEntryForPrint }) => {
-  const { entries, units, selectedUnitId } = useParking();
+  const { entries, units, selectedUnitId, deleteEntry, currentUser } = useParking();
+  const isAdmin = currentUser.role === 'admin';
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [dateFilter, setDateFilter] = useState<'today' | '7days' | 'month' | 'all'>('all');
@@ -138,6 +140,22 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onSelectEntryForPrint 
   const handleExportCsv = () => {
     const unitLabel = unitFilter === 'all' ? 'todas-unidades' : `unidade-${unitFilter}`;
     exportEntriesToCsv(filteredEntries, `relatorio-estacionamento-${unitLabel}-${dateFilter}.csv`);
+  };
+
+  const handleDeleteEntry = (entry: Entry) => {
+    if (!isAdmin) {
+      alert('Acesso Restrito: Apenas administradores com acesso total podem excluir estadias.');
+      return;
+    }
+    const ticketCode = entry.label?.codigo_unico || entry.id.substring(0, 8).toUpperCase();
+    const plate = entry.vehicle?.placa || 'Sem Placa';
+    if (
+      window.confirm(
+        `Tem certeza que deseja EXCLUIR permanentemente a estadia do veículo "${plate}" (Ticket: ${ticketCode})?\n\nEsta ação apagará permanentemente o histórico da estadia, faturamento e ticket correspondente.`
+      )
+    ) {
+      deleteEntry(entry.id);
+    }
   };
 
   const activeUnitObj = units.find(u => u.id === unitFilter);
@@ -507,13 +525,24 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onSelectEntryForPrint 
                         </span>
                       </td>
                       <td className="py-3 px-4 text-center whitespace-nowrap">
-                        <button
-                          onClick={() => onSelectEntryForPrint(entry, isPaid)}
-                          className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-lg transition-colors"
-                          title={isPaid ? 'Imprimir Recibo de Pagamento' : 'Imprimir Ticket'}
-                        >
-                          <Printer className="w-3.5 h-3.5" />
-                        </button>
+                        <div className="flex items-center justify-center gap-1.5">
+                          <button
+                            onClick={() => onSelectEntryForPrint(entry, isPaid)}
+                            className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-lg transition-colors"
+                            title={isPaid ? 'Imprimir Recibo de Pagamento' : 'Imprimir Ticket'}
+                          >
+                            <Printer className="w-3.5 h-3.5" />
+                          </button>
+                          {isAdmin && (
+                            <button
+                              onClick={() => handleDeleteEntry(entry)}
+                              className="p-1.5 bg-red-950/40 hover:bg-red-900/60 text-red-400 hover:text-red-300 border border-red-800/40 rounded-lg transition-colors"
+                              title="Excluir estadia (Acesso Administrador)"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
