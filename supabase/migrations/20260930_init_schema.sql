@@ -2,6 +2,10 @@
 -- ESTACIONEFÁCIL - ESQUEMA COMPLETO DE BANCO DE DADOS (SUPABASE/POSTGRESQL)
 -- Versão: 1.0.0
 -- Compatível com Supabase Auth, PostgreSQL 14+, Row Level Security (RLS)
+-- Como executar:
+-- 1. Abra seu painel no Supabase (https://supabase.com/dashboard)
+-- 2. Selecione seu projeto -> SQL Editor -> New Query
+-- 3. Cole todo o conteúdo deste arquivo e clique em RUN
 -- ============================================================
 
 -- Habilitar extensões necessárias
@@ -9,21 +13,41 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
 -- ============================================================
--- 1. TABELA DE USUÁRIOS DO SISTEMA (PERFIS)
+-- 1. TABELA DE UNIDADES / FILIAIS DO ESTACIONAMENTO
+-- ============================================================
+CREATE TABLE IF NOT EXISTS public.units (
+  id VARCHAR(50) PRIMARY KEY,
+  nome VARCHAR(150) NOT NULL,
+  codigo VARCHAR(30),
+  endereco VARCHAR(255),
+  telefone VARCHAR(30),
+  cnpj VARCHAR(30),
+  vagas_totais INTEGER NOT NULL DEFAULT 50,
+  tarifa_hora NUMERIC(10,2),
+  tarifa_diaria NUMERIC(10,2),
+  ativo BOOLEAN NOT NULL DEFAULT true,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- ============================================================
+-- 2. TABELA DE USUÁRIOS DO SISTEMA (PERFIS & OPERADORES)
 -- ============================================================
 CREATE TABLE IF NOT EXISTS public.users (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   auth_user_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
   nome VARCHAR(150) NOT NULL,
   email VARCHAR(150) NOT NULL UNIQUE,
+  senha VARCHAR(100) DEFAULT '123456',
   role VARCHAR(20) NOT NULL CHECK (role IN ('atendente', 'admin')) DEFAULT 'atendente',
+  unidade_id VARCHAR(50),
+  unidade_nome VARCHAR(150),
   ativo BOOLEAN NOT NULL DEFAULT true,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 -- ============================================================
--- 2. TABELA DE CLIENTES (AVULSOS E MENSALISTAS)
+-- 3. TABELA DE CLIENTES (AVULSOS E MENSALISTAS)
 -- ============================================================
 CREATE TABLE IF NOT EXISTS public.customers (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -67,6 +91,8 @@ CREATE TABLE IF NOT EXISTS public.entries (
   valor_acrescimo NUMERIC(10,2) NOT NULL DEFAULT 0.00,
   valor_total NUMERIC(10,2) NOT NULL DEFAULT 0.00,
   status VARCHAR(20) NOT NULL CHECK (status IN ('ativo', 'pago', 'cancelado')) DEFAULT 'ativo',
+  unidade_id VARCHAR(50),
+  unidade_nome VARCHAR(150),
   tipo_cobranca VARCHAR(20) NOT NULL DEFAULT 'tempo' CHECK (tipo_cobranca IN ('tempo', 'diaria_fixa')),
   valor_diaria_fixa NUMERIC(10,2),
   pago_na_entrada BOOLEAN NOT NULL DEFAULT false,
@@ -161,6 +187,10 @@ CREATE INDEX IF NOT EXISTS idx_audit_data_hora ON public.audit_logs(data_hora DE
 ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.customers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.vehicles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.units ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.customers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.vehicles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.entries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.payments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.labels ENABLE ROW LEVEL SECURITY;
@@ -168,6 +198,7 @@ ALTER TABLE public.settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.audit_logs ENABLE ROW LEVEL SECURITY;
 
 -- Políticas de acesso livre para leitura/escrita autenticada e modo atendente/admin
+CREATE POLICY "Permitir gestão de unidades" ON public.units FOR ALL USING (true);
 CREATE POLICY "Permitir leitura para todos autenticados" ON public.settings FOR SELECT USING (true);
 CREATE POLICY "Permitir atualização settings apenas para admin" ON public.settings FOR ALL USING (true);
 
@@ -184,6 +215,12 @@ CREATE POLICY "Permitir gestão de usuários" ON public.users FOR ALL USING (tru
 -- ============================================================
 -- DADOS INICIAIS (SEED DATA)
 -- ============================================================
+-- Unidades Padrão (Matriz e Filial)
+INSERT INTO public.units (id, nome, codigo, endereco, vagas_totais, ativo) VALUES
+('unit-matriz-01', 'Unidade 1 - Centro (Matriz)', 'MATRIZ-01', 'Av. Central, 1000 - Centro', 60, true),
+('unit-filial-02', 'Unidade 2 - Filial', 'FILIAL-02', 'Av. das Nações, 500 - Filial', 40, true)
+ON CONFLICT (id) DO NOTHING;
+
 INSERT INTO public.settings (
   id,
   nome_estabelecimento,
@@ -220,8 +257,8 @@ INSERT INTO public.settings (
   'Obrigado pela preferência! Mantenha seu comprovante. Dúvidas: contato@estacionefacil.com.br'
 ) ON CONFLICT (id) DO NOTHING;
 
--- Usuários Padrão (Admin e Atendente)
-INSERT INTO public.users (id, nome, email, role, ativo) VALUES
-('b1eebc99-9c0b-4ef8-bb6d-6bb9bd380b22', 'Administrador Principal', 'admin@estacionamento.com', 'admin', true),
-('c1eebc99-9c0b-4ef8-bb6d-6bb9bd380c33', 'Carlos Atendente', 'atendente@estacionamento.com', 'atendente', true)
+-- Usuários Padrão (Admin com login admin/123456 e Atendente com login atendente/123456)
+INSERT INTO public.users (id, nome, email, senha, role, unidade_id, unidade_nome, ativo) VALUES
+('b1eebc99-9c0b-4ef8-bb6d-6bb9bd380b22', 'Administrador', 'admin', '123456', 'admin', 'unit-matriz-01', 'Unidade 1 - Centro (Matriz)', true),
+('c1eebc99-9c0b-4ef8-bb6d-6bb9bd380c33', 'Carlos Atendente', 'atendente', '123456', 'atendente', 'unit-matriz-01', 'Unidade 1 - Centro (Matriz)', true)
 ON CONFLICT (id) DO NOTHING;
