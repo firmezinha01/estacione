@@ -81,16 +81,16 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-700 via-blue-600 to-emerald-500 flex items-center justify-center shadow-lg shadow-blue-500/20 shrink-0">
               <span className="font-black text-xl text-white tracking-wider">P</span>
             </div>
-            <div>
+            <div className="hidden sm:block">
               <div className="flex items-center gap-2">
                 <span className="font-extrabold text-base sm:text-lg tracking-tight bg-gradient-to-r from-white via-slate-100 to-slate-300 bg-clip-text text-transparent">
                   EstacioneFácil
                 </span>
-                <span className="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-bold uppercase bg-blue-600/30 text-blue-300 rounded border border-blue-500/30">
+                <span className="inline-block px-1.5 py-0.5 text-[10px] font-bold uppercase bg-blue-600/30 text-blue-300 rounded border border-blue-500/30">
                   PWA 2.0
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400 leading-none hidden sm:block">
+              <p className="text-[11px] text-slate-400 leading-none mt-0.5">
                 {selectedUnit ? selectedUnit.nome : settings.nome_estabelecimento}
               </p>
             </div>
