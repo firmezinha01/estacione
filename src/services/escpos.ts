@@ -135,6 +135,9 @@ export function buildTicketEscPos(entry: Entry, settings: Settings, width: '58mm
 
   // Header
   b.align('center').bold(true).size('double').textLine(settings.nome_estabelecimento);
+  if (entry.unidade_nome) {
+    b.size('normal').bold(true).textLine(`[ ${entry.unidade_nome.toUpperCase()} ]`).bold(false);
+  }
   b.size('normal').bold(false);
   b.textLine(`CNPJ: ${settings.cnpj}`);
   b.textLine(settings.endereco);
@@ -211,6 +214,9 @@ export function buildReceiptEscPos(entry: Entry, settings: Settings, width: '58m
   const b = new EscPosBuilder(width);
 
   b.align('center').bold(true).size('double').textLine(settings.nome_estabelecimento);
+  if (entry.unidade_nome) {
+    b.size('normal').bold(true).textLine(`[ ${entry.unidade_nome.toUpperCase()} ]`).bold(false);
+  }
   b.size('normal').bold(false);
   b.textLine(`CNPJ: ${settings.cnpj}`);
   b.textLine(`Tel: ${settings.telefone}`);

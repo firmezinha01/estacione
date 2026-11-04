@@ -17,6 +17,7 @@ import {
   Sparkles,
   Phone,
   User,
+  Building2,
 } from 'lucide-react';
 import { useParking } from '../../context/ParkingContext';
 import { PaymentMethod, PrinterSize, VehicleType } from '../../types/parking';
@@ -33,7 +34,7 @@ export const VehicleEntryModal: React.FC<VehicleEntryModalProps> = ({
   onClose,
   onEntrySuccess,
 }) => {
-  const { createVehicleEntry, vehicles, customers, settings } = useParking();
+  const { createVehicleEntry, vehicles, customers, settings, units, selectedUnitId } = useParking();
 
   const [placa, setPlaca] = useState('');
   const [modelo, setModelo] = useState('');
@@ -45,6 +46,7 @@ export const VehicleEntryModal: React.FC<VehicleEntryModalProps> = ({
   const [printerSize, setPrinterSize] = useState<PrinterSize>(settings.impressora_padrao || '80mm');
   const [observacoes, setObservacoes] = useState('');
   const [matchedCustomer, setMatchedCustomer] = useState<any>(null);
+  const [unidadeId, setUnidadeId] = useState<string>('');
 
   // Fixed daily rate & prepayment fields
   const [valorDiaria, setValorDiaria] = useState<string>('');
@@ -70,6 +72,9 @@ export const VehicleEntryModal: React.FC<VehicleEntryModalProps> = ({
       setMetodoPagamentoEntrada('pix');
       setDinheiroEntradaRecebido('');
 
+      const defaultUnit = selectedUnitId !== 'all' ? selectedUnitId : (units[0]?.id || '');
+      setUnidadeId(defaultUnit);
+
       const handleKeyDown = (e: KeyboardEvent) => {
         if (e.key === 'Escape') {
           onClose();
@@ -78,7 +83,7 @@ export const VehicleEntryModal: React.FC<VehicleEntryModalProps> = ({
       window.addEventListener('keydown', handleKeyDown);
       return () => window.removeEventListener('keydown', handleKeyDown);
     }
-  }, [isOpen, settings.impressora_padrao, onClose]);
+  }, [isOpen, settings.impressora_padrao, onClose, selectedUnitId, units]);
 
   // Auto-detect existing vehicle on plate typing
   const handlePlateChange = (val: string) => {
@@ -157,6 +162,8 @@ export const VehicleEntryModal: React.FC<VehicleEntryModalProps> = ({
           pago_na_entrada: false,
         };
 
+    const selectedUnitObj = units.find(u => u.id === unidadeId) || units[0];
+
     const { entry } = createVehicleEntry(
       {
         placa: placa.toUpperCase().trim(),
@@ -166,10 +173,16 @@ export const VehicleEntryModal: React.FC<VehicleEntryModalProps> = ({
         cliente_id: clienteId || undefined,
         cliente_nome: nomeCliente.trim() || undefined,
         cliente_telefone: whatsappCliente.trim() || undefined,
+        unidade_id: selectedUnitObj?.id,
+        unidade_nome: selectedUnitObj?.nome,
       },
       printerSize,
       observacoes.trim() || undefined,
-      diariaOptions
+      diariaOptions,
+      {
+        unidade_id: selectedUnitObj?.id,
+        unidade_nome: selectedUnitObj?.nome,
+      }
     );
 
     onEntrySuccess(entry);
@@ -208,6 +221,33 @@ export const VehicleEntryModal: React.FC<VehicleEntryModalProps> = ({
         </div>
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+          {/* Unit Indicator / Selector */}
+          {units && units.length > 0 && (
+            <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-xs text-slate-300">
+                <Building2 className="w-4 h-4 text-blue-400 shrink-0" />
+                <span className="font-semibold text-slate-200">Unidade:</span>
+              </div>
+              {units.length > 1 ? (
+                <select
+                  value={unidadeId}
+                  onChange={e => setUnidadeId(e.target.value)}
+                  className="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-blue-300 font-semibold focus:outline-none focus:border-blue-500 max-w-[240px]"
+                >
+                  {units.map(u => (
+                    <option key={u.id} value={u.id}>
+                      {u.nome} {u.codigo ? `(${u.codigo})` : ''}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <span className="text-xs text-blue-300 font-medium">
+                  {units[0]?.nome}
+                </span>
+              )}
+            </div>
+          )}
+
           {/* Plate Input with Mercosul Flag */}
           <div>
             <div className="flex justify-between items-center mb-1">

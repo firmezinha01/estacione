@@ -9,6 +9,7 @@ import {
   Users,
   ShieldCheck,
   Plus,
+  Building2,
 } from 'lucide-react';
 import { useParking } from '../../context/ParkingContext';
 
@@ -25,7 +26,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenEntryModal,
   onOpenScannerModal,
 }) => {
-  const { currentUser, activeEntries } = useParking();
+  const { currentUser, activeEntries, units } = useParking();
   const isAdmin = currentUser.role === 'admin';
 
   return (
@@ -114,6 +115,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <LayoutDashboard className="w-4 h-4" />
               <span>Visão Geral & KPIs</span>
             </button>
+
+            {isAdmin && (
+              <button
+                onClick={() => setActiveTab('unidades')}
+                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
+                  activeTab === 'unidades'
+                    ? 'bg-purple-600/20 text-purple-400 border border-purple-500/30 shadow-sm'
+                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <Building2 className="w-4 h-4" />
+                  <span>Unidades & Filiais</span>
+                </div>
+                <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-full bg-slate-800 text-purple-300">
+                  {units.length}
+                </span>
+              </button>
+            )}
 
             <button
               onClick={() => setActiveTab('tarifas')}

@@ -13,13 +13,14 @@ import {
   ShieldAlert,
   KeyRound,
   Trash2,
+  Building2,
 } from 'lucide-react';
 import { useParking } from '../../context/ParkingContext';
 import { User, UserRole } from '../../types/parking';
 import { storage } from '../../services/storage';
 
 export const UserManagement: React.FC = () => {
-  const { currentUser, refreshData } = useParking();
+  const { currentUser, refreshData, units } = useParking();
   const [users, setUsers] = useState<User[]>(() => storage.getUsers());
   const [modalOpen, setModalOpen] = useState(false);
   const [nome, setNome] = useState('');
@@ -27,6 +28,7 @@ export const UserManagement: React.FC = () => {
   const [senha, setSenha] = useState('');
   const [showSenha, setShowSenha] = useState(false);
   const [role, setRole] = useState<UserRole>('atendente');
+  const [unidadeId, setUnidadeId] = useState<string>('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Password visibility map for cards
@@ -81,12 +83,16 @@ export const UserManagement: React.FC = () => {
       return;
     }
 
+    const chosenUnit = units.find(u => u.id === unidadeId);
+
     const newUser: User = {
       id: `usr-${Date.now()}`,
       nome: cleanNome,
       email: cleanEmail,
       senha: cleanSenha,
       role,
+      unidade_id: chosenUnit?.id,
+      unidade_nome: chosenUnit?.nome,
       ativo: true,
       created_at: new Date().toISOString(),
     };
@@ -97,6 +103,7 @@ export const UserManagement: React.FC = () => {
       nome: newUser.nome,
       email: newUser.email,
       role: newUser.role,
+      unidade: newUser.unidade_nome || 'Geral',
     });
     setUsers(updated);
     setModalOpen(false);
@@ -104,6 +111,7 @@ export const UserManagement: React.FC = () => {
     setEmail('');
     setSenha('');
     setShowSenha(false);
+    setUnidadeId('');
     refreshData();
   };
 
@@ -199,6 +207,7 @@ export const UserManagement: React.FC = () => {
             setShowSenha(false);
             setErrorMsg(null);
             setRole('atendente');
+            setUnidadeId('');
             setModalOpen(true);
           }}
           className="flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl text-sm transition-all shadow-lg active:scale-95"
@@ -264,6 +273,21 @@ export const UserManagement: React.FC = () => {
                   >
                     {user.role}
                   </span>
+                </div>
+
+                {/* Branch / Unit Indicator */}
+                <div className="mt-2.5">
+                  {user.unidade_nome ? (
+                    <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-blue-300 bg-blue-950/60 border border-blue-800/60 px-2 py-0.5 rounded-md">
+                      <Building2 className="w-3 h-3 text-blue-400" />
+                      <span>{user.unidade_nome}</span>
+                    </div>
+                  ) : (
+                    <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-400 bg-slate-950/60 border border-slate-800/60 px-2 py-0.5 rounded-md">
+                      <Building2 className="w-3 h-3 text-slate-500" />
+                      <span>Todas as Unidades (Geral)</span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Password and Credentials Box */}
@@ -429,6 +453,27 @@ export const UserManagement: React.FC = () => {
                   <option value="atendente">Atendente (Entrada, Saída, Leitor QR, Baixas)</option>
                   <option value="admin">Administrador (Acesso total, Tarifas, Relatórios, Usuários)</option>
                 </select>
+              </div>
+
+              <div>
+                <label className="text-slate-300 font-semibold block mb-1">
+                  Unidade de Atuação do Operador
+                </label>
+                <select
+                  value={unidadeId}
+                  onChange={e => setUnidadeId(e.target.value)}
+                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
+                >
+                  <option value="">Todas as Unidades (Geral / Sem Restrição)</option>
+                  {units.map(u => (
+                    <option key={u.id} value={u.id}>
+                      {u.nome} {u.codigo ? `(${u.codigo})` : ''}
+                    </option>
+                  ))}
+                </select>
+                <span className="text-[11px] text-slate-500 mt-1 block">
+                  Ao logar, o sistema selecionará automaticamente a unidade deste operador.
+                </span>
               </div>
 
               <div className="pt-3 flex justify-end gap-2 border-t border-slate-800">

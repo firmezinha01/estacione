@@ -13,6 +13,7 @@ import { TicketValidatorPublic } from './pages/public/TicketValidatorPublic';
 import { AdminDashboard } from './pages/admin/AdminDashboard';
 import { TariffSettings } from './pages/admin/TariffSettings';
 import { ReportsPage } from './pages/admin/ReportsPage';
+import { UnitManagement } from './pages/admin/UnitManagement';
 import { UserManagement } from './pages/admin/UserManagement';
 import { AuditLogsPage } from './pages/admin/AuditLogsPage';
 import { LoginPage } from './pages/auth/LoginPage';
@@ -188,6 +189,8 @@ const MainContent: React.FC = () => {
               }
             />
           )}
+
+          {activeTab === 'unidades' && <UnitManagement />}
 
           {activeTab === 'usuarios' && <UserManagement />}
 

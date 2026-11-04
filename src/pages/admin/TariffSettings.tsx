@@ -14,7 +14,7 @@ import { useParking } from '../../context/ParkingContext';
 import { Settings } from '../../types/parking';
 
 export const TariffSettings: React.FC = () => {
-  const { settings, updateSettings, resetDatabase } = useParking();
+  const { settings, updateSettings, clearTransactions } = useParking();
 
   const [formData, setFormData] = useState<Settings>({ ...settings });
   const [successMsg, setSuccessMsg] = useState(false);
@@ -33,13 +33,13 @@ export const TariffSettings: React.FC = () => {
     setTimeout(() => setSuccessMsg(false), 3000);
   };
 
-  const handleResetData = () => {
+  const handleClearTransactions = () => {
     if (
       window.confirm(
-        'Tem certeza que deseja restaurar os dados de demonstração? Isso recriará os veículos de teste e estadias pré-configuradas.'
+        'ATENÇÃO: Deseja zerar toda a movimentação do pátio e histórico de tickets para iniciar os testes reais?\n\n(Seus operadores, configurações e unidades serão mantidos intactos).'
       )
     ) {
-      resetDatabase();
+      clearTransactions();
       window.location.reload();
     }
   };
@@ -62,12 +62,12 @@ export const TariffSettings: React.FC = () => {
 
         <button
           type="button"
-          onClick={handleResetData}
-          className="flex items-center justify-center gap-2 px-3.5 py-2 bg-slate-800 hover:bg-red-950/60 text-slate-300 hover:text-red-300 border border-slate-700 rounded-xl text-xs font-semibold transition-all active:scale-95"
-          title="Restaura banco local com dados de demonstração"
+          onClick={handleClearTransactions}
+          className="flex items-center justify-center gap-2 px-3.5 py-2 bg-slate-800 hover:bg-amber-950/60 text-amber-300 border border-amber-500/30 rounded-xl text-xs font-semibold transition-all active:scale-95"
+          title="Zera veículos no pátio e movimentações para testes reais"
         >
-          <RotateCcw className="w-3.5 h-3.5" />
-          <span>Restaurar Demo</span>
+          <RotateCcw className="w-3.5 h-3.5 text-amber-400" />
+          <span>Zerar Pátio (Teste Real)</span>
         </button>
       </div>
 

@@ -4,6 +4,7 @@ import { formatBRL, formatDateTime } from '../utils/formatters';
 export function exportEntriesToCsv(entries: Entry[], filename = 'relatorio-estadias.csv'): void {
   const headers = [
     'Ticket',
+    'Unidade',
     'Placa',
     'Modelo',
     'Cor',
@@ -23,6 +24,7 @@ export function exportEntriesToCsv(entries: Entry[], filename = 'relatorio-estad
 
   const rows = entries.map(e => [
     `"${e.label?.codigo_unico || e.id}"`,
+    `"${e.unidade_nome || 'Unidade Principal'}"`,
     `"${e.vehicle?.placa || ''}"`,
     `"${e.vehicle?.modelo || ''}"`,
     `"${e.vehicle?.cor || ''}"`,
@@ -50,6 +52,7 @@ export function exportEntriesToCsv(entries: Entry[], filename = 'relatorio-estad
 
   const totalRow = [
     '"TOTAL GERAL"',
+    '""',
     `"${entries.length} tickets"`,
     '""',
     '""',

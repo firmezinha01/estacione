@@ -84,7 +84,7 @@ export const SupabaseModal: React.FC<SupabaseModalProps> = ({ isOpen, onClose })
             <span className="font-semibold text-slate-200">
               {isSupabaseConfigured
                 ? 'Conectado ao Supabase Remoto'
-                : 'Modo Demonstração Ativo (Armazenamento Local)'}
+                : 'Armazenamento Local Seguro Ativo (PWA / Offline)'}
             </span>
           </div>
           {isSupabaseConfigured && (

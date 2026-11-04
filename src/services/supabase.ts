@@ -49,7 +49,7 @@ export async function testSupabaseConnection(): Promise<{ success: boolean; mess
   if (!supabase) {
     return {
       success: false,
-      message: 'Supabase não está configurado. Operando em Modo Demonstração Local.',
+      message: 'Supabase não está configurado. Operando em Armazenamento Local Seguro.',
     };
   }
 

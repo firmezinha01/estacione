@@ -9,6 +9,8 @@ import {
   Menu,
   X,
   LogOut,
+  Building2,
+  ChevronDown,
 } from 'lucide-react';
 import { useParking } from '../../context/ParkingContext';
 
@@ -24,7 +26,17 @@ export const Navbar: React.FC<NavbarProps> = ({
   activeTab,
   setActiveTab,
 }) => {
-  const { currentUser, switchUserRole, activeEntries, settings, logout } = useParking();
+  const {
+    currentUser,
+    switchUserRole,
+    activeEntries,
+    settings,
+    logout,
+    units,
+    selectedUnitId,
+    setSelectedUnitId,
+    selectedUnit,
+  } = useParking();
   const [time, setTime] = useState(new Date());
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<any>(null);
@@ -53,8 +65,12 @@ export const Navbar: React.FC<NavbarProps> = ({
     }
   };
 
+  const totalVagas = selectedUnit
+    ? selectedUnit.vagas_totais
+    : units.reduce((acc, u) => acc + (u.vagas_totais || 0), 0) || settings.vagas_totais;
+
   const occupancyCount = activeEntries.length;
-  const occupancyPercent = Math.min(100, Math.round((occupancyCount / settings.vagas_totais) * 100));
+  const occupancyPercent = Math.min(100, Math.round((occupancyCount / totalVagas) * 100));
 
   return (
     <header className="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-md border-b border-slate-800 text-white">
@@ -62,7 +78,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         <div className="flex items-center justify-between h-16">
           {/* Brand Logo & Name */}
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-700 via-blue-600 to-emerald-500 flex items-center justify-center shadow-lg shadow-blue-500/20">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-700 via-blue-600 to-emerald-500 flex items-center justify-center shadow-lg shadow-blue-500/20 shrink-0">
               <span className="font-black text-xl text-white tracking-wider">P</span>
             </div>
             <div>
@@ -75,23 +91,56 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </span>
               </div>
               <p className="text-[11px] text-slate-400 leading-none hidden sm:block">
-                {settings.nome_estabelecimento}
+                {selectedUnit ? selectedUnit.nome : settings.nome_estabelecimento}
               </p>
             </div>
           </div>
 
-          {/* Center Occupancy & Clock Pill */}
-          <div className="hidden md:flex items-center gap-4">
+          {/* Center: Unit Selector & Occupancy Indicator */}
+          <div className="hidden lg:flex items-center gap-3">
+            {/* Unit Dropdown Selector */}
+            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-xl text-xs transition-colors">
+              <Building2 className="w-4 h-4 text-purple-400 shrink-0" />
+              <select
+                value={selectedUnitId}
+                onChange={e => {
+                  if (e.target.value === '__manage__') {
+                    setActiveTab('unidades');
+                  } else {
+                    setSelectedUnitId(e.target.value);
+                  }
+                }}
+                className="bg-transparent font-semibold text-slate-200 focus:outline-none cursor-pointer pr-1"
+                title="Selecione a unidade ativa"
+              >
+                {currentUser.role === 'admin' && (
+                  <option value="all" className="bg-slate-950 text-white">
+                    🏢 Todas as Unidades
+                  </option>
+                )}
+                {units.map(u => (
+                  <option key={u.id} value={u.id} className="bg-slate-950 text-white">
+                    📍 {u.nome} ({u.vagas_totais} vagas)
+                  </option>
+                ))}
+                {currentUser.role === 'admin' && (
+                  <option value="__manage__" className="bg-slate-900 text-blue-400 font-bold">
+                    ⚙️ Gerenciar Unidades...
+                  </option>
+                )}
+              </select>
+            </div>
+
             {/* Occupancy Indicator */}
-            <div className="flex items-center gap-2.5 px-3.5 py-1.5 bg-slate-900 border border-slate-800 rounded-full text-xs">
+            <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-900 border border-slate-800 rounded-xl text-xs">
               <Car className="w-3.5 h-3.5 text-blue-400" />
               <span className="font-medium text-slate-300">
-                Ocupação:{' '}
+                Vagas:{' '}
                 <strong className="text-white font-mono">
-                  {occupancyCount} / {settings.vagas_totais}
+                  {occupancyCount} / {totalVagas}
                 </strong>
               </span>
-              <div className="w-16 bg-slate-800 h-2 rounded-full overflow-hidden">
+              <div className="w-14 bg-slate-800 h-2 rounded-full overflow-hidden">
                 <div
                   className={`h-full rounded-full transition-all duration-500 ${
                     occupancyPercent > 85
@@ -109,7 +158,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
 
             {/* Live Clock */}
-            <div className="flex items-center gap-1.5 text-xs text-slate-400 font-mono px-3 py-1.5 bg-slate-900/60 border border-slate-800 rounded-full">
+            <div className="flex items-center gap-1.5 text-xs text-slate-400 font-mono px-2.5 py-1.5 bg-slate-900/60 border border-slate-800 rounded-xl">
               <Clock className="w-3.5 h-3.5 text-slate-400" />
               <span>
                 {time.toLocaleTimeString('pt-BR', {
@@ -123,6 +172,24 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           {/* Right Action Controls: Role Switcher & Badges */}
           <div className="flex items-center gap-2 sm:gap-3">
+            {/* Quick Unit Pill for Small Screens */}
+            <div className="lg:hidden flex items-center">
+              <select
+                value={selectedUnitId}
+                onChange={e => setSelectedUnitId(e.target.value)}
+                className="bg-slate-900 border border-slate-800 text-[11px] rounded-lg px-2 py-1 text-slate-200 focus:outline-none"
+              >
+                {currentUser.role === 'admin' && (
+                  <option value="all" className="bg-slate-950">Todas</option>
+                )}
+                {units.map(u => (
+                  <option key={u.id} value={u.id} className="bg-slate-950">
+                    {u.codigo || u.nome.substring(0, 10)}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             {/* PWA Install Button */}
             {installPrompt && (
               <button
@@ -195,8 +262,9 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* Mobile Navigation Dropdown */}
         {mobileMenuOpen && (
           <div className="md:hidden py-3 border-t border-slate-800 space-y-2">
-            <div className="px-2 py-1 text-xs text-slate-400">
-              Ocupação: {occupancyCount} / {settings.vagas_totais} vagas ({occupancyPercent}%)
+            <div className="px-2 py-1 text-xs text-slate-400 flex justify-between items-center">
+              <span>Unidade: {selectedUnit ? selectedUnit.nome : 'Todas as Unidades'}</span>
+              <span>{occupancyCount} / {totalVagas} vagas ({occupancyPercent}%)</span>
             </div>
             <div className="grid grid-cols-2 gap-2 pt-1">
               <button
@@ -233,6 +301,17 @@ export const Navbar: React.FC<NavbarProps> = ({
                     }`}
                   >
                     📊 Métricas Admin
+                  </button>
+                  <button
+                    onClick={() => {
+                      setActiveTab('unidades');
+                      setMobileMenuOpen(false);
+                    }}
+                    className={`p-2 rounded-lg text-xs font-semibold text-left ${
+                      activeTab === 'unidades' ? 'bg-purple-600 text-white' : 'bg-slate-900 text-slate-300'
+                    }`}
+                  >
+                    🏢 Unidades & Filiais
                   </button>
                   <button
                     onClick={() => {

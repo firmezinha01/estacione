@@ -1,9 +1,10 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo, ReactNode } from 'react';
 import {
   AuditLog,
   Customer,
   Entry,
   Label,
+  ParkingUnit,
   Payment,
   PrinterSize,
   Settings,
@@ -21,6 +22,12 @@ interface ParkingContextType {
   logout: () => void;
   settings: Settings;
   updateSettings: (newSettings: Settings) => void;
+  units: ParkingUnit[];
+  selectedUnitId: string;
+  selectedUnit: ParkingUnit | null;
+  setSelectedUnitId: (id: string) => void;
+  saveUnit: (unit: ParkingUnit) => void;
+  deleteUnit: (id: string) => boolean;
   entries: Entry[];
   activeEntries: Entry[];
   vehicles: Vehicle[];
@@ -36,6 +43,8 @@ interface ParkingContextType {
       cliente_id?: string;
       cliente_nome?: string;
       cliente_telefone?: string;
+      unidade_id?: string;
+      unidade_nome?: string;
     },
     printerSize?: PrinterSize,
     observacoes?: string,
@@ -44,6 +53,10 @@ interface ParkingContextType {
       valor_diaria_fixa?: number | null;
       pago_na_entrada?: boolean;
       metodo_pagamento_entrada?: Payment['metodo'];
+    },
+    unidadeOverride?: {
+      unidade_id?: string;
+      unidade_nome?: string;
     }
   ) => { entry: Entry; label: Label; payment?: Payment };
   checkoutEntry: (
@@ -57,6 +70,7 @@ interface ParkingContextType {
   saveCustomer: (customer: Customer) => Customer;
   deleteCustomer: (id: string) => void;
   resetDatabase: () => void;
+  clearTransactions: () => void;
 }
 
 const ParkingContext = createContext<ParkingContextType | undefined>(undefined);
@@ -65,6 +79,8 @@ export const ParkingProvider: React.FC<{ children: ReactNode }> = ({ children })
   const [currentUser, setCurrentUser] = useState<User>(() => storage.getCurrentUser());
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => storage.getAuthSession());
   const [settings, setSettings] = useState<Settings>(() => storage.getSettings());
+  const [units, setUnits] = useState<ParkingUnit[]>(() => storage.getUnits());
+  const [selectedUnitId, setSelectedUnitIdState] = useState<string>(() => storage.getSelectedUnitId());
   const [entries, setEntries] = useState<Entry[]>(() => storage.getEntries());
   const [vehicles, setVehicles] = useState<Vehicle[]>(() => storage.getVehicles());
   const [customers, setCustomers] = useState<Customer[]>(() => storage.getCustomers());
@@ -75,6 +91,7 @@ export const ParkingProvider: React.FC<{ children: ReactNode }> = ({ children })
     setVehicles(storage.getVehicles());
     setCustomers(storage.getCustomers());
     setSettings(storage.getSettings());
+    setUnits(storage.getUnits());
     setAuditLogs(storage.getAuditLogs());
     setCurrentUser(storage.getCurrentUser());
   };
@@ -156,6 +173,9 @@ export const ParkingProvider: React.FC<{ children: ReactNode }> = ({ children })
         storage.setAuthSession(true);
         setCurrentUser(found);
         setIsAuthenticated(true);
+        if (found.unidade_id && found.unidade_id !== 'all') {
+          setSelectedUnitId(found.unidade_id);
+        }
         storage.addAuditLog('LOGIN_SUCESSO', { usuario: cleanUser, role: found.role });
         return { success: true };
       }
@@ -194,6 +214,32 @@ export const ParkingProvider: React.FC<{ children: ReactNode }> = ({ children })
     refreshData();
   };
 
+  const setSelectedUnitId = (id: string) => {
+    storage.setSelectedUnitId(id);
+    setSelectedUnitIdState(id);
+  };
+
+  const saveUnit = (unit: ParkingUnit) => {
+    storage.saveUnit(unit);
+    refreshData();
+  };
+
+  const deleteUnit = (id: string): boolean => {
+    const success = storage.deleteUnit(id);
+    if (success) {
+      if (selectedUnitId === id) {
+        setSelectedUnitId('all');
+      }
+      refreshData();
+    }
+    return success;
+  };
+
+  const selectedUnit = useMemo(() => {
+    if (selectedUnitId === 'all') return null;
+    return units.find(u => u.id === selectedUnitId) || null;
+  }, [units, selectedUnitId]);
+
   const createVehicleEntry = (
     vehicleData: {
       placa: string;
@@ -203,6 +249,8 @@ export const ParkingProvider: React.FC<{ children: ReactNode }> = ({ children })
       cliente_id?: string;
       cliente_nome?: string;
       cliente_telefone?: string;
+      unidade_id?: string;
+      unidade_nome?: string;
     },
     printerSize: PrinterSize = settings.impressora_padrao || '80mm',
     observacoes?: string,
@@ -211,9 +259,29 @@ export const ParkingProvider: React.FC<{ children: ReactNode }> = ({ children })
       valor_diaria_fixa?: number | null;
       pago_na_entrada?: boolean;
       metodo_pagamento_entrada?: Payment['metodo'];
+    },
+    unidadeOverride?: {
+      unidade_id?: string;
+      unidade_nome?: string;
     }
   ) => {
-    const result = storage.createEntry(vehicleData, printerSize, observacoes, diariaOptions);
+    // Resolve which unit to associate with this entry
+    const chosenUnitId =
+      unidadeOverride?.unidade_id ||
+      vehicleData.unidade_id ||
+      (selectedUnitId !== 'all' ? selectedUnitId : units[0]?.id);
+    const chosenUnit = units.find(u => u.id === chosenUnitId) || units[0];
+
+    const result = storage.createEntry(
+      vehicleData,
+      printerSize,
+      observacoes,
+      diariaOptions,
+      {
+        unidade_id: chosenUnit?.id,
+        unidade_nome: chosenUnit?.nome,
+      }
+    );
     refreshData();
     return result;
   };
@@ -267,7 +335,21 @@ export const ParkingProvider: React.FC<{ children: ReactNode }> = ({ children })
     refreshData();
   };
 
-  const activeEntries = entries.filter(e => e.status === 'ativo');
+  const clearTransactionsHandler = () => {
+    storage.clearTransactions();
+    refreshData();
+  };
+
+  // Active entries filtered by selected unit (or all if 'all' is selected)
+  const activeEntries = useMemo(() => {
+    return entries.filter(e => {
+      if (e.status !== 'ativo') return false;
+      if (selectedUnitId !== 'all' && e.unidade_id && e.unidade_id !== selectedUnitId) {
+        return false;
+      }
+      return true;
+    });
+  }, [entries, selectedUnitId]);
 
   return (
     <ParkingContext.Provider
@@ -280,6 +362,12 @@ export const ParkingProvider: React.FC<{ children: ReactNode }> = ({ children })
         logout,
         settings,
         updateSettings,
+        units,
+        selectedUnitId,
+        selectedUnit,
+        setSelectedUnitId,
+        saveUnit,
+        deleteUnit,
         entries,
         activeEntries,
         vehicles,
@@ -292,6 +380,7 @@ export const ParkingProvider: React.FC<{ children: ReactNode }> = ({ children })
         saveCustomer: saveCustomerHandler,
         deleteCustomer: deleteCustomerHandler,
         resetDatabase: resetDatabaseHandler,
+        clearTransactions: clearTransactionsHandler,
       }}
     >
       {children}

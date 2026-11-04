@@ -3,7 +3,9 @@ import {
   Customer,
   Entry,
   Label,
+  ParkingUnit,
   Payment,
+  PrinterSize,
   Settings,
   User,
   Vehicle,
@@ -23,6 +25,8 @@ import {
 
 const STORAGE_KEYS = {
   USERS: 'estacionamento_users',
+  UNITS: 'estacionamento_units',
+  SELECTED_UNIT: 'estacionamento_selected_unit',
   CUSTOMERS: 'estacionamento_customers',
   VEHICLES: 'estacionamento_vehicles',
   ENTRIES: 'estacionamento_entries',
@@ -78,253 +82,47 @@ export const initialUsers: User[] = [
   },
 ];
 
-// Initial Seed Customers (Standard UUIDs)
-export const initialCustomers: Customer[] = [
+// Initial Units (Suporte a Múltiplas Unidades)
+export const initialUnits: ParkingUnit[] = [
   {
-    id: 'd1111111-1111-4111-8111-111111111111',
-    nome: 'Roberto Silveira',
-    telefone: '(11) 99123-8877',
-    cpf: '123.456.789-00',
-    email: 'roberto@email.com',
-    tipo: 'mensalista',
-    mensalidade_valor: 280.0,
-    dia_vencimento: 10,
+    id: 'unit-matriz-01',
+    nome: 'Unidade 1 - Centro (Matriz)',
+    codigo: 'U1',
+    endereco: 'Av. Principal, 1000 - Centro',
+    telefone: '(11) 97123-4567',
+    vagas_totais: 60,
     ativo: true,
-    consentimento_lgpd: true,
-    observacoes: 'Vaga fixa G-12',
-    created_at: new Date(Date.now() - 60 * 86400000).toISOString(),
+    created_at: new Date().toISOString(),
   },
   {
-    id: 'd2222222-2222-4222-8222-222222222222',
-    nome: 'Mariana Duarte',
-    telefone: '(11) 98765-1122',
-    cpf: '234.567.890-11',
-    email: 'mariana@email.com',
-    tipo: 'mensalista',
-    mensalidade_valor: 280.0,
-    dia_vencimento: 15,
+    id: 'unit-filial-02',
+    nome: 'Unidade 2 - Filial',
+    codigo: 'U2',
+    endereco: 'Rua do Comércio, 500 - Bairro',
+    telefone: '(11) 98888-2222',
+    vagas_totais: 40,
     ativo: true,
-    consentimento_lgpd: true,
-    observacoes: 'Mensalista moto',
-    created_at: new Date(Date.now() - 40 * 86400000).toISOString(),
-  },
-  {
-    id: 'd3333333-3333-4333-8333-333333333333',
-    nome: 'Lucas Mendes',
-    telefone: '(11) 97654-3210',
-    tipo: 'avulso',
-    ativo: true,
-    consentimento_lgpd: true,
-    created_at: new Date(Date.now() - 10 * 86400000).toISOString(),
+    created_at: new Date().toISOString(),
   },
 ];
 
-// Initial Seed Vehicles (Standard UUIDs)
-export const initialVehicles: Vehicle[] = [
-  {
-    id: 'e1111111-1111-4111-8111-111111111111',
-    placa: 'BRA2E19',
-    modelo: 'Toyota Corolla Cross',
-    cor: 'Prata',
-    tipo: 'carro',
-    cliente_id: 'd1111111-1111-4111-8111-111111111111',
-    created_at: new Date(Date.now() - 50 * 86400000).toISOString(),
-  },
-  {
-    id: 'e2222222-2222-4222-8222-222222222222',
-    placa: 'MTO5K22',
-    modelo: 'Honda CB 500X',
-    cor: 'Vermelha',
-    tipo: 'moto',
-    cliente_id: 'd2222222-2222-4222-8222-222222222222',
-    created_at: new Date(Date.now() - 40 * 86400000).toISOString(),
-  },
-  {
-    id: 'e3333333-3333-4333-8333-333333333333',
-    placa: 'ABC4D56',
-    modelo: 'Jeep Compass Longitude',
-    cor: 'Preto',
-    tipo: 'carro',
-    cliente_id: 'd3333333-3333-4333-8333-333333333333',
-    created_at: new Date(Date.now() - 2 * 86400000).toISOString(),
-  },
-  {
-    id: 'e4444444-4444-4444-8444-444444444444',
-    placa: 'HIL7X89',
-    modelo: 'Toyota Hilux SRX',
-    cor: 'Branca',
-    tipo: 'camionete',
-    created_at: new Date(Date.now() - 1 * 86400000).toISOString(),
-  },
-  {
-    id: 'e5555555-5555-4555-8555-555555555555',
-    placa: 'ONX9Y12',
-    modelo: 'Chevrolet Onix Turbo',
-    cor: 'Azul',
-    tipo: 'carro',
-    created_at: new Date(Date.now() - 1 * 86400000).toISOString(),
-  },
-];
+// Limpeza de dados de demonstração: Banco inicia 100% limpo para testes reais
+export const initialCustomers: Customer[] = [];
 
-// Initial Seed Entries (Standard UUIDs)
-const now = Date.now();
-export const initialEntries: Entry[] = [
-  {
-    id: 'f1111111-1111-4111-8111-111111111111',
-    vehicle_id: 'e1111111-1111-4111-8111-111111111111',
-    horario_entrada: new Date(now - 3 * 3600000 - 15 * 60000).toISOString(),
-    tempo_minutos: 195,
-    tarifa_calculada: 0,
-    valor_desconto: 0,
-    valor_acrescimo: 0,
-    valor_total: 0,
-    status: 'ativo',
-    observacoes: 'Entrada mensalista',
-    created_at: new Date(now - 3 * 3600000).toISOString(),
-  },
-  {
-    id: 'f2222222-2222-4222-8222-222222222222',
-    vehicle_id: 'e4444444-4444-4444-8444-444444444444',
-    horario_entrada: new Date(now - 1 * 3600000 - 45 * 60000).toISOString(),
-    tempo_minutos: 105,
-    tarifa_calculada: 22.50,
-    valor_desconto: 0,
-    valor_acrescimo: 0,
-    valor_total: 22.50,
-    status: 'ativo',
-    observacoes: 'Vaga grande',
-    created_at: new Date(now - 105 * 60000).toISOString(),
-  },
-  {
-    id: 'f3333333-3333-4333-8333-333333333333',
-    vehicle_id: 'e5555555-5555-4555-8555-555555555555',
-    horario_entrada: new Date(now - 35 * 60000).toISOString(),
-    tempo_minutos: 35,
-    tarifa_calculada: 12.00,
-    valor_desconto: 0,
-    valor_acrescimo: 0,
-    valor_total: 12.00,
-    status: 'ativo',
-    created_at: new Date(now - 35 * 60000).toISOString(),
-  },
-  {
-    id: 'f4444444-4444-4444-8444-444444444444',
-    vehicle_id: 'e3333333-3333-4333-8333-333333333333',
-    horario_entrada: new Date(now - 5 * 3600000).toISOString(),
-    horario_saida: new Date(now - 2 * 3600000).toISOString(),
-    tempo_minutos: 180,
-    tarifa_calculada: 24.00,
-    valor_desconto: 0,
-    valor_acrescimo: 0,
-    valor_total: 24.00,
-    status: 'pago',
-    created_at: new Date(now - 5 * 3600000).toISOString(),
-  },
-  {
-    id: 'f5555555-5555-4555-8555-555555555555',
-    vehicle_id: 'e2222222-2222-4222-8222-222222222222',
-    horario_entrada: new Date(now - 6 * 3600000).toISOString(),
-    horario_saida: new Date(now - 4 * 3600000).toISOString(),
-    tempo_minutos: 120,
-    tarifa_calculada: 0,
-    valor_desconto: 0,
-    valor_acrescimo: 0,
-    valor_total: 0,
-    status: 'pago',
-    created_at: new Date(now - 6 * 3600000).toISOString(),
-  },
-];
-
-// Initial Seed Labels (Standard UUIDs)
-export const initialLabels: Label[] = [
-  {
-    id: 'a1111111-1111-4111-8111-111111111111',
-    entry_id: 'f1111111-1111-4111-8111-111111111111',
-    codigo_unico: 'EST-9A2K41',
-    qrcode: 'EST-9A2K41',
-    impressora: '80mm',
-    status: 'ativo',
-    impresso_em: new Date(now - 3 * 3600000).toISOString(),
-  },
-  {
-    id: 'a2222222-2222-4222-8222-222222222222',
-    entry_id: 'f2222222-2222-4222-8222-222222222222',
-    codigo_unico: 'EST-8B7C52',
-    qrcode: 'EST-8B7C52',
-    impressora: '80mm',
-    status: 'ativo',
-    impresso_em: new Date(now - 105 * 60000).toISOString(),
-  },
-  {
-    id: 'a3333333-3333-4333-8333-333333333333',
-    entry_id: 'f3333333-3333-4333-8333-333333333333',
-    codigo_unico: 'EST-4X1M99',
-    qrcode: 'EST-4X1M99',
-    impressora: '58mm',
-    status: 'ativo',
-    impresso_em: new Date(now - 35 * 60000).toISOString(),
-  },
-  {
-    id: 'a4444444-4444-4444-8444-444444444444',
-    entry_id: 'f4444444-4444-4444-8444-444444444444',
-    codigo_unico: 'EST-7J3H12',
-    qrcode: 'EST-7J3H12',
-    impressora: '80mm',
-    status: 'utilizado',
-    impresso_em: new Date(now - 5 * 3600000).toISOString(),
-    utilizado_em: new Date(now - 2 * 3600000).toISOString(),
-  },
-  {
-    id: 'a5555555-5555-4555-8555-555555555555',
-    entry_id: 'f5555555-5555-4555-8555-555555555555',
-    codigo_unico: 'EST-6K9P84',
-    qrcode: 'EST-6K9P84',
-    impressora: '80mm',
-    status: 'utilizado',
-    impresso_em: new Date(now - 6 * 3600000).toISOString(),
-    utilizado_em: new Date(now - 4 * 3600000).toISOString(),
-  },
-];
-
-// Initial Seed Payments (Standard UUIDs)
-export const initialPayments: Payment[] = [
-  {
-    id: 'b1111111-1111-4111-8111-111111111111',
-    entry_id: 'f4444444-4444-4444-8444-444444444444',
-    valor: 24.00,
-    metodo: 'pix',
-    status: 'pago',
-    data_pagamento: new Date(now - 2 * 3600000).toISOString(),
-    comprovante_codigo: 'PIX-9823412',
-    created_at: new Date(now - 2 * 3600000).toISOString(),
-  },
-  {
-    id: 'b2222222-2222-4222-8222-222222222222',
-    entry_id: 'f5555555-5555-4555-8555-555555555555',
-    valor: 0.00,
-    metodo: 'faturado',
-    status: 'pago',
-    data_pagamento: new Date(now - 4 * 3600000).toISOString(),
-    comprovante_codigo: 'MENSALISTA-LIBERADO',
-    created_at: new Date(now - 4 * 3600000).toISOString(),
-  },
-];
+// Limpeza total de dados mock/demo: Banco limpo para testes reais
+export const initialVehicles: Vehicle[] = [];
+export const initialEntries: Entry[] = [];
+export const initialLabels: Label[] = [];
+export const initialPayments: Payment[] = [];
 
 // Initial Audit Logs (Standard UUIDs)
 export const initialAuditLogs: AuditLog[] = [
   {
     id: 'c1111111-1111-4111-8111-111111111111',
     usuario_nome: 'Sistema',
-    acao: 'INICIALIZACAO_SISTEMA',
-    detalhes: { versao: '1.0.0', status: 'banco de dados conectado' },
-    data_hora: new Date(now - 24 * 3600000).toISOString(),
-  },
-  {
-    id: 'c2222222-2222-4222-8222-222222222222',
-    usuario_nome: 'Carlos Atendente',
-    acao: 'ENTRADA_VEICULO',
-    detalhes: { placa: 'HIL7X89', ticket: 'EST-8B7C52' },
-    data_hora: new Date(now - 105 * 60000).toISOString(),
+    acao: 'SISTEMA_INICIADO',
+    detalhes: { modo: 'Produção / Testes Reais', versao: '2.0.0' },
+    data_hora: new Date().toISOString(),
   },
 ];
 
@@ -364,13 +162,16 @@ class StorageService {
     }
   }
 
-  // Init storage with sample data if empty
+  // Init storage with production data
   init(): void {
     if (!this.getItem(STORAGE_KEYS.SETTINGS, null)) {
       this.setItem(STORAGE_KEYS.SETTINGS, initialSettings);
     }
     if (!this.getItem(STORAGE_KEYS.USERS, null)) {
       this.setItem(STORAGE_KEYS.USERS, initialUsers);
+    }
+    if (!this.getItem(STORAGE_KEYS.UNITS, null)) {
+      this.setItem(STORAGE_KEYS.UNITS, initialUnits);
     }
     if (!this.getItem(STORAGE_KEYS.CUSTOMERS, null)) {
       this.setItem(STORAGE_KEYS.CUSTOMERS, initialCustomers);
@@ -392,6 +193,48 @@ class StorageService {
     }
     if (!this.getItem(STORAGE_KEYS.CURRENT_USER, null)) {
       this.setItem(STORAGE_KEYS.CURRENT_USER, initialUsers[0]);
+    }
+
+    // Auto-migration: Purge any legacy mock/demo entries from localStorage
+    const demoEntryIds = new Set([
+      'f1111111-1111-4111-8111-111111111111',
+      'f2222222-2222-4222-8222-222222222222',
+      'f3333333-3333-4333-8333-333333333333',
+      'f4444444-4444-4444-8444-444444444444',
+      'f5555555-5555-4555-8555-555555555555',
+    ]);
+    const storedEntries = this.getItem<Entry[]>(STORAGE_KEYS.ENTRIES, []);
+    if (storedEntries.some(e => demoEntryIds.has(e.id))) {
+      const cleanEntries = storedEntries.filter(e => !demoEntryIds.has(e.id));
+      this.setItem(STORAGE_KEYS.ENTRIES, cleanEntries);
+    }
+
+    const demoCustomerIds = new Set([
+      'd1111111-1111-4111-8111-111111111111',
+      'd2222222-2222-4222-8222-222222222222',
+      'd3333333-3333-4333-8333-333333333333',
+    ]);
+    const storedCustomers = this.getItem<Customer[]>(STORAGE_KEYS.CUSTOMERS, []);
+    if (storedCustomers.some(c => demoCustomerIds.has(c.id))) {
+      this.setItem(
+        STORAGE_KEYS.CUSTOMERS,
+        storedCustomers.filter(c => !demoCustomerIds.has(c.id))
+      );
+    }
+
+    const demoVehicleIds = new Set([
+      'e1111111-1111-4111-8111-111111111111',
+      'e2222222-2222-4222-8222-222222222222',
+      'e3333333-3333-4333-8333-333333333333',
+      'e4444444-4444-4444-8444-444444444444',
+      'e5555555-5555-4555-8555-555555555555',
+    ]);
+    const storedVehicles = this.getItem<Vehicle[]>(STORAGE_KEYS.VEHICLES, []);
+    if (storedVehicles.some(v => demoVehicleIds.has(v.id))) {
+      this.setItem(
+        STORAGE_KEYS.VEHICLES,
+        storedVehicles.filter(v => !demoVehicleIds.has(v.id))
+      );
     }
   }
 
@@ -493,6 +336,52 @@ class StorageService {
 
   saveUsers(users: User[]): void {
     this.setItem(STORAGE_KEYS.USERS, users);
+  }
+
+  // Parking Units (Gestão de Múltiplas Unidades)
+  getUnits(): ParkingUnit[] {
+    return this.getItem<ParkingUnit[]>(STORAGE_KEYS.UNITS, initialUnits);
+  }
+
+  saveUnits(units: ParkingUnit[]): void {
+    this.setItem(STORAGE_KEYS.UNITS, units);
+  }
+
+  saveUnit(unit: ParkingUnit): ParkingUnit {
+    const list = this.getUnits();
+    if (!unit.id) {
+      unit.id = `unit-${Date.now()}`;
+    }
+    const idx = list.findIndex(u => u.id === unit.id);
+    if (idx >= 0) {
+      list[idx] = unit;
+    } else {
+      list.push(unit);
+    }
+    this.saveUnits(list);
+    this.addAuditLog('CADASTRO_UNIDADE', { id: unit.id, nome: unit.nome });
+    return unit;
+  }
+
+  deleteUnit(id: string): boolean {
+    const list = this.getUnits();
+    if (list.length <= 1) {
+      return false; // Manter pelo menos 1 unidade ativa
+    }
+    const filtered = list.filter(u => u.id !== id);
+    this.saveUnits(filtered);
+    this.addAuditLog('EXCLUSAO_UNIDADE', { id });
+    return true;
+  }
+
+  getSelectedUnitId(): string {
+    const units = this.getUnits();
+    const defaultUnit = units[0]?.id || 'all';
+    return this.getItem<string>(STORAGE_KEYS.SELECTED_UNIT, defaultUnit);
+  }
+
+  setSelectedUnitId(unitId: string): void {
+    this.setItem(STORAGE_KEYS.SELECTED_UNIT, unitId);
   }
 
   getCurrentUser(): User {
@@ -625,6 +514,8 @@ class StorageService {
       cliente_id?: string;
       cliente_nome?: string;
       cliente_telefone?: string;
+      unidade_id?: string;
+      unidade_nome?: string;
     },
     printerSize: '58mm' | '80mm' = '80mm',
     observacoes?: string,
@@ -633,6 +524,10 @@ class StorageService {
       valor_diaria_fixa?: number | null;
       pago_na_entrada?: boolean;
       metodo_pagamento_entrada?: Payment['metodo'];
+    },
+    unidadeOverride?: {
+      unidade_id?: string;
+      unidade_nome?: string;
     }
   ): { entry: Entry; label: Label; payment?: Payment } {
     // 0. Handle Customer creation/linking if nome or telefone is provided
@@ -670,7 +565,20 @@ class StorageService {
       customer = this.getCustomers().find(c => c.id === clienteId);
     }
 
-    // 1. Save or retrieve vehicle
+    // 1. Resolve unit for entry
+    const units = this.getUnits();
+    const targetUnitId =
+      unidadeOverride?.unidade_id || vehicleData.unidade_id || this.getSelectedUnitId();
+    const matchedUnit =
+      units.find(u => u.id === targetUnitId) || units[0] || initialUnits[0];
+    const unitId = matchedUnit?.id || 'unit-matriz-01';
+    const unitName =
+      unidadeOverride?.unidade_nome ||
+      vehicleData.unidade_nome ||
+      matchedUnit?.nome ||
+      'Unidade 1 - Centro (Matriz)';
+
+    // 2. Save or retrieve vehicle
     let vehicle = this.findVehicleByPlate(vehicleData.placa);
     if (!vehicle) {
       vehicle = {
@@ -692,7 +600,7 @@ class StorageService {
       vehicle.cliente = customer;
     }
 
-    // 2. Determine billing type
+    // 3. Determine billing type
     const isDiaria =
       diariaOptions?.tipo_cobranca === 'diaria_fixa' &&
       diariaOptions.valor_diaria_fixa != null &&
@@ -700,11 +608,13 @@ class StorageService {
     const isPrepaid = isDiaria && Boolean(diariaOptions.pago_na_entrada);
     const fixedRate = isDiaria ? Number(diariaOptions.valor_diaria_fixa) : 0;
 
-    // 3. Create entry record with standard UUID
+    // 4. Create entry record with standard UUID and associated unit
     const entryId = generateUUID();
     const newEntry: Entry = {
       id: entryId,
       vehicle_id: vehicle.id,
+      unidade_id: unitId,
+      unidade_nome: unitName,
       horario_entrada: new Date().toISOString(),
       tempo_minutos: 0,
       tarifa_calculada: isDiaria ? fixedRate : 0,
@@ -950,14 +860,25 @@ class StorageService {
     pushAuditLogToSupabase(log).catch(() => {});
   }
 
-  // Reset to default sample data
+  // Clear current active patio and tickets without affecting settings, units or users
+  clearTransactions(): void {
+    this.setItem(STORAGE_KEYS.ENTRIES, []);
+    this.setItem(STORAGE_KEYS.PAYMENTS, []);
+    this.setItem(STORAGE_KEYS.LABELS, []);
+    this.setItem(STORAGE_KEYS.VEHICLES, []);
+    this.addAuditLog('LIMPEZA_PATIO_HISTORICO', {
+      motivo: 'Zerar pátio e movimentação para início de testes reais',
+    });
+  }
+
+  // Reset database completely for real tests
   resetDatabase(): void {
     if (this.isLocalStorageAvailable()) {
       localStorage.clear();
     }
     this.memoryStore = {};
     this.init();
-    this.addAuditLog('RESET_BANCO_DADOS', { acao: 'Restauração de dados de demonstração' });
+    this.addAuditLog('RESET_BANCO_DADOS', { acao: 'Banco reinicializado para testes reais' });
   }
 }
 

@@ -53,6 +53,11 @@ export const ThermalTicket: React.FC<ThermalTicketProps> = ({
       <div className="font-black text-base uppercase tracking-tight text-black">
         {settings.nome_estabelecimento}
       </div>
+      {entry.unidade_nome && (
+        <div className="text-xs font-black uppercase text-black bg-black/10 py-0.5 px-2 rounded inline-block mt-0.5">
+          {entry.unidade_nome}
+        </div>
+      )}
       <div className="text-xs font-bold text-black mt-0.5">CNPJ: {settings.cnpj}</div>
       <div className="text-xs font-bold text-black leading-tight">{settings.endereco}</div>
       <div className="text-xs font-bold text-black">Tel: {settings.telefone}</div>

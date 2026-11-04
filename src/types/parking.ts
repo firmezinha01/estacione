@@ -1,5 +1,19 @@
 export type UserRole = 'atendente' | 'admin';
 
+export interface ParkingUnit {
+  id: string;
+  nome: string; // Ex: "Unidade 1 - Centro (Matriz)", "Unidade 2 - Filial"
+  codigo?: string; // Ex: "U1", "U2"
+  endereco?: string;
+  telefone?: string;
+  cnpj?: string;
+  vagas_totais: number;
+  tarifa_hora?: number;
+  tarifa_diaria?: number;
+  ativo: boolean;
+  created_at?: string;
+}
+
 export interface User {
   id: string;
   nome: string;
@@ -7,6 +21,8 @@ export interface User {
   role: UserRole;
   ativo: boolean;
   senha?: string;
+  unidade_id?: string; // Unidade vinculada ou undefined/'all' para todas
+  unidade_nome?: string;
   created_at?: string;
 }
 
@@ -57,6 +73,8 @@ export interface Entry {
   valor_diaria_fixa?: number | null;
   pago_na_entrada?: boolean;
   data_limite_diaria?: string;
+  unidade_id?: string;
+  unidade_nome?: string;
   atendente_entrada_id?: string;
   atendente_saida_id?: string;
   observacoes?: string;
