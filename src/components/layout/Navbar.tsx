@@ -28,7 +28,6 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   const {
     currentUser,
-    switchUserRole,
     activeEntries,
     settings,
     logout,
@@ -211,32 +210,32 @@ export const Navbar: React.FC<NavbarProps> = ({
               <ShieldAlert className="w-4 h-4 text-blue-400" />
             </button>
 
-            {/* Role Switcher Pill */}
-            <div className="flex items-center p-0.5 bg-slate-900 border border-slate-800 rounded-xl">
-              <button
-                onClick={() => switchUserRole('atendente')}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
-                  currentUser.role === 'atendente'
-                    ? 'bg-blue-600 text-white shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-                title="Modo Operador / Atendente"
-              >
-                <UserCheck className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Atendente</span>
-              </button>
-              <button
-                onClick={() => switchUserRole('admin')}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
+            {/* User Info Badge (Sem troca direta - Admin é Admin e Usuário é Usuário) */}
+            <div
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-semibold select-none ${
+                currentUser.role === 'admin'
+                  ? 'bg-purple-950/50 border-purple-800/60 text-purple-200'
+                  : 'bg-blue-950/50 border-blue-800/60 text-blue-200'
+              }`}
+              title={`Operador logado: ${currentUser.nome} (${currentUser.role === 'admin' ? 'Administrador' : 'Operador/Atendente'})`}
+            >
+              {currentUser.role === 'admin' ? (
+                <Shield className="w-3.5 h-3.5 text-purple-400" />
+              ) : (
+                <UserCheck className="w-3.5 h-3.5 text-blue-400" />
+              )}
+              <span className="hidden md:inline font-medium max-w-[120px] truncate">
+                {currentUser.nome}
+              </span>
+              <span
+                className={`text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded font-mono ${
                   currentUser.role === 'admin'
-                    ? 'bg-purple-600 text-white shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
+                    : 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
                 }`}
-                title="Modo Gestor / Administrador"
               >
-                <Shield className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Admin</span>
-              </button>
+                {currentUser.role === 'admin' ? 'Admin' : 'Operador'}
+              </span>
             </div>
 
             {/* Logout Button */}
@@ -262,9 +261,24 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* Mobile Navigation Dropdown */}
         {mobileMenuOpen && (
           <div className="md:hidden py-3 border-t border-slate-800 space-y-2">
-            <div className="px-2 py-1 text-xs text-slate-400 flex justify-between items-center">
+            <div className="px-2 py-1.5 bg-slate-900/80 border border-slate-800 rounded-lg text-xs text-slate-300 flex justify-between items-center">
+              <span className="flex items-center gap-1.5">
+                {currentUser.role === 'admin' ? (
+                  <Shield className="w-3.5 h-3.5 text-purple-400" />
+                ) : (
+                  <UserCheck className="w-3.5 h-3.5 text-blue-400" />
+                )}
+                <strong className="text-white truncate max-w-[120px]">{currentUser.nome}</strong>
+                <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded font-bold uppercase ${
+                  currentUser.role === 'admin' ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30' : 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
+                }`}>
+                  {currentUser.role === 'admin' ? 'Admin' : 'Operador'}
+                </span>
+              </span>
+              <span className="text-slate-400 font-mono text-[11px]">{occupancyCount}/{totalVagas} vagas</span>
+            </div>
+            <div className="px-2 py-0.5 text-xs text-slate-400 flex justify-between items-center">
               <span>Unidade: {selectedUnit ? selectedUnit.nome : 'Todas as Unidades'}</span>
-              <span>{occupancyCount} / {totalVagas} vagas ({occupancyPercent}%)</span>
             </div>
             <div className="grid grid-cols-2 gap-2 pt-1">
               <button

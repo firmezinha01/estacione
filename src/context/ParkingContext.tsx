@@ -16,7 +16,6 @@ import { storage } from '../services/storage';
 interface ParkingContextType {
   currentUser: User;
   setCurrentUser: (user: User) => void;
-  switchUserRole: (role: 'admin' | 'atendente') => void;
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<{ success: boolean; message?: string }>;
   logout: () => void;
@@ -195,20 +194,6 @@ export const ParkingProvider: React.FC<{ children: ReactNode }> = ({ children })
     storage.addAuditLog('LOGOUT_SUCESSO', { email: currentUser?.email });
   };
 
-  const switchUserRole = (role: 'admin' | 'atendente') => {
-    const users = storage.getUsers();
-    const targetUser = users.find(u => u.role === role) || {
-      id: `usr-${role}`,
-      nome: role === 'admin' ? 'Administrador Geral' : 'Operador Atendente',
-      email: `${role}@estacionamento.com`,
-      role,
-      ativo: true,
-    };
-    storage.setCurrentUser(targetUser);
-    setCurrentUser(targetUser);
-    storage.addAuditLog('TROCA_OPERADOR', { role, nome: targetUser.nome });
-  };
-
   const updateSettings = (newSettings: Settings) => {
     storage.saveSettings(newSettings);
     setSettings(newSettings);
@@ -348,7 +333,6 @@ export const ParkingProvider: React.FC<{ children: ReactNode }> = ({ children })
       value={{
         currentUser,
         setCurrentUser,
-        switchUserRole,
         isAuthenticated,
         login,
         logout,
