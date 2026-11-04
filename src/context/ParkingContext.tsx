@@ -300,24 +300,9 @@ export const ParkingProvider: React.FC<{ children: ReactNode }> = ({ children })
   };
 
   const cancelEntry = (entryId: string, motivo: string) => {
-    const all = storage.getEntries();
-    const target = all.find(e => e.id === entryId);
-    if (!target) return false;
-
-    target.status = 'cancelado';
-    target.observacoes = `${target.observacoes ? target.observacoes + ' | ' : ''}Cancelado: ${motivo}`;
-    storage.addAuditLog('CANCELAMENTO_TICKET', { entryId, placa: target.vehicle?.placa, motivo });
-    
-    // Save to storage
-    const raw = storage.getEntries();
-    const idx = raw.findIndex(e => e.id === entryId);
-    if (idx >= 0) {
-      raw[idx].status = 'cancelado';
-      localStorage.setItem('estacionamento_entries', JSON.stringify(raw));
-    }
-
+    const success = storage.cancelEntry(entryId, motivo);
     refreshData();
-    return true;
+    return success;
   };
 
   const deleteEntryHandler = (entryId: string) => {

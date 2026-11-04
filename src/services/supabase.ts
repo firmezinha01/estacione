@@ -5,13 +5,22 @@ const DEFAULT_SUPABASE_URL = 'https://zbnwrpqmazkhjipzvqta.supabase.co';
 const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_pziwuaogLMVPei4kudchmg_CNWfabhW';
 
 // Read from Vite environment, localStorage override, or default project
-const envUrl = import.meta.env.VITE_SUPABASE_URL || DEFAULT_SUPABASE_URL;
-const envKey = import.meta.env.VITE_SUPABASE_ANON_KEY || DEFAULT_SUPABASE_ANON_KEY;
+const rawEnvUrl = import.meta.env.VITE_SUPABASE_URL;
+const rawEnvKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+const envUrl = (rawEnvUrl && !rawEnvUrl.includes('dewcpxfdszbmgrwnjegn')) ? rawEnvUrl : DEFAULT_SUPABASE_URL;
+const envKey = (rawEnvKey && !rawEnvKey.includes('dewcpxfdszbmgrwnjegn') && rawEnvKey.length > 20) ? rawEnvKey : DEFAULT_SUPABASE_ANON_KEY;
 
 const storedConfig = (() => {
   try {
     const raw = localStorage.getItem('estacionamento_supabase_config');
-    return raw ? JSON.parse(raw) : null;
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    // Purga automaticamente configurações residuais de projetos antigos do Supabase
+    if (parsed && parsed.url && !parsed.url.includes('zbnwrpqmazkhjipzvqta')) {
+      localStorage.removeItem('estacionamento_supabase_config');
+      return null;
+    }
+    return parsed;
   } catch {
     return null;
   }

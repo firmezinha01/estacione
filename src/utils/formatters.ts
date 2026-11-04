@@ -121,6 +121,12 @@ export function formatWhatsAppUrl(phone?: string, text?: string): string {
   return `https://wa.me/${countryDigits}${msg}`;
 }
 
+export function isUUID(str?: string | null): boolean {
+  if (!str || typeof str !== 'string') return false;
+  const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  return uuidRegex.test(str);
+}
+
 export function generateUUID(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();
@@ -131,5 +137,18 @@ export function generateUUID(): string {
     return v.toString(16);
   });
 }
+
+export function toValidUUID(str?: string | null): string {
+  if (!str) return generateUUID();
+  if (isUUID(str)) return str;
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    hash = ((hash << 5) - hash) + str.charCodeAt(i);
+    hash |= 0;
+  }
+  const hex = Math.abs(hash).toString(16).padStart(8, '0');
+  return `00000000-0000-4000-8000-${hex.padStart(12, '0')}`;
+}
+
 
 

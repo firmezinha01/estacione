@@ -10,7 +10,7 @@ import {
   User,
   Vehicle,
 } from '../types/parking';
-import { extractTicketCode, generateUUID } from '../utils/formatters';
+import { extractTicketCode, generateUUID, isUUID } from '../utils/formatters';
 import {
   fetchAllFromSupabase,
   pushCustomerToSupabase,
@@ -22,6 +22,11 @@ import {
   deleteEntryFromSupabase,
   pushSettingsToSupabase,
   pushAuditLogToSupabase,
+  pushUnitToSupabase,
+  deleteUnitFromSupabase,
+  pushUserToSupabase,
+  deleteUserFromSupabase,
+  pushAllLocalDataToSupabase,
 } from './supabaseSync';
 
 const STORAGE_KEYS = {
@@ -252,6 +257,14 @@ class StorageService {
       this.setItem(STORAGE_KEYS.SETTINGS, data.settings);
       updated = true;
     }
+    if (data.units && data.units.length > 0) {
+      this.setItem(STORAGE_KEYS.UNITS, data.units);
+      updated = true;
+    }
+    if (data.users && data.users.length > 0) {
+      this.setItem(STORAGE_KEYS.USERS, data.users);
+      updated = true;
+    }
     if (data.customers && data.customers.length > 0) {
       this.setItem(STORAGE_KEYS.CUSTOMERS, data.customers);
       updated = true;
@@ -276,9 +289,31 @@ class StorageService {
       this.setItem(STORAGE_KEYS.AUDIT_LOGS, data.auditLogs);
       updated = true;
     }
-    if (data.users && data.users.length > 0) {
-      this.setItem(STORAGE_KEYS.USERS, data.users);
-      updated = true;
+
+    // Se o banco remoto ainda estiver sem dados de clientes/veículos/entradas mas o usuário tiver no navegador,
+    // sincroniza os dados locais para o Supabase
+    const localCustomers = this.getCustomers();
+    const localVehicles = this.getVehicles();
+    const localEntries = this.getEntries();
+    const localLabels = this.getItem<Label[]>(STORAGE_KEYS.LABELS, []);
+    const localPayments = this.getItem<Payment[]>(STORAGE_KEYS.PAYMENTS, []);
+    const localUnits = this.getUnits();
+    const localUsers = this.getUsers();
+
+    if (
+      (!data.entries || data.entries.length === 0) &&
+      (!data.customers || data.customers.length === 0) &&
+      (localEntries.length > 0 || localCustomers.length > 0 || localVehicles.length > 0)
+    ) {
+      pushAllLocalDataToSupabase(
+        localCustomers,
+        localVehicles,
+        localEntries,
+        localLabels,
+        localPayments,
+        localUnits,
+        localUsers
+      ).catch(() => {});
     }
 
     return updated;
@@ -337,6 +372,15 @@ class StorageService {
 
   saveUsers(users: User[]): void {
     this.setItem(STORAGE_KEYS.USERS, users);
+    users.forEach(u => {
+      pushUserToSupabase(u).catch(() => {});
+    });
+  }
+
+  deleteUser(id: string): void {
+    const list = this.getUsers().filter(u => u.id !== id);
+    this.setItem(STORAGE_KEYS.USERS, list);
+    deleteUserFromSupabase(id).catch(() => {});
   }
 
   // Parking Units (Gestão de Múltiplas Unidades)
@@ -360,6 +404,7 @@ class StorageService {
       list.push(unit);
     }
     this.saveUnits(list);
+    pushUnitToSupabase(unit).catch(() => {});
     this.addAuditLog('CADASTRO_UNIDADE', { id: unit.id, nome: unit.nome });
     return unit;
   }
@@ -371,6 +416,7 @@ class StorageService {
     }
     const filtered = list.filter(u => u.id !== id);
     this.saveUnits(filtered);
+    deleteUnitFromSupabase(id).catch(() => {});
     this.addAuditLog('EXCLUSAO_UNIDADE', { id });
     return true;
   }

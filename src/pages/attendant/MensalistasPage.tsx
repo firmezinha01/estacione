@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { useParking } from '../../context/ParkingContext';
 import { Customer, Vehicle } from '../../types/parking';
-import { formatBRL, formatCPF, formatPhone, formatPlate } from '../../utils/formatters';
+import { formatBRL, formatCPF, formatPhone, formatPlate, generateUUID, isUUID } from '../../utils/formatters';
 
 interface MensalistasPageProps {
   onQuickCheckIn: (vehicle: Vehicle) => void;
@@ -77,7 +77,7 @@ export const MensalistasPage: React.FC<MensalistasPageProps> = ({ onQuickCheckIn
     if (!nome.trim() || !telefone.trim()) return;
 
     const savedCustomer: Customer = {
-      id: editingCustomer ? editingCustomer.id : `cust-${Date.now()}`,
+      id: editingCustomer && isUUID(editingCustomer.id) ? editingCustomer.id : generateUUID(),
       nome: nome.trim(),
       telefone: telefone.trim(),
       cpf: cpf.trim() || undefined,

@@ -18,6 +18,7 @@ import {
 import { useParking } from '../../context/ParkingContext';
 import { User, UserRole } from '../../types/parking';
 import { storage } from '../../services/storage';
+import { generateUUID } from '../../utils/formatters';
 
 export const UserManagement: React.FC = () => {
   const { currentUser, refreshData, units } = useParking();
@@ -86,7 +87,7 @@ export const UserManagement: React.FC = () => {
     const chosenUnit = units.find(u => u.id === unidadeId);
 
     const newUser: User = {
-      id: `usr-${Date.now()}`,
+      id: generateUUID(),
       nome: cleanNome,
       email: cleanEmail,
       senha: cleanSenha,
@@ -176,8 +177,8 @@ export const UserManagement: React.FC = () => {
       return;
     }
 
+    storage.deleteUser(user.id);
     const updated = users.filter(u => u.id !== user.id);
-    storage.saveUsers(updated);
     storage.addAuditLog('EXCLUSAO_OPERADOR', { usuario: user.email, nome: user.nome });
     setUsers(updated);
     refreshData();
