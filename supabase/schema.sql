@@ -197,20 +197,42 @@ ALTER TABLE public.labels ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.audit_logs ENABLE ROW LEVEL SECURITY;
 
--- Políticas de acesso livre para leitura/escrita autenticada e modo atendente/admin
-CREATE POLICY "Permitir gestão de unidades" ON public.units FOR ALL USING (true);
-CREATE POLICY "Permitir leitura para todos autenticados" ON public.settings FOR SELECT USING (true);
-CREATE POLICY "Permitir atualização settings apenas para admin" ON public.settings FOR ALL USING (true);
+-- Permissões de acesso às tabelas e sequências para a Publishable Key (anon / authenticated)
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO anon, authenticated;
+GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO anon, authenticated;
 
-CREATE POLICY "Permitir leitura de entries" ON public.entries FOR SELECT USING (true);
-CREATE POLICY "Permitir inserção e edição de entries" ON public.entries FOR ALL USING (true);
+-- Políticas de acesso livre para leitura/escrita (idempotente)
+DROP POLICY IF EXISTS "Permitir gestão de unidades" ON public.units;
+CREATE POLICY "Permitir gestão de unidades" ON public.units FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
 
-CREATE POLICY "Permitir gestão de veículos" ON public.vehicles FOR ALL USING (true);
-CREATE POLICY "Permitir gestão de clientes" ON public.customers FOR ALL USING (true);
-CREATE POLICY "Permitir gestão de labels" ON public.labels FOR ALL USING (true);
-CREATE POLICY "Permitir gestão de pagamentos" ON public.payments FOR ALL USING (true);
-CREATE POLICY "Permitir leitura e escrita de logs" ON public.audit_logs FOR ALL USING (true);
-CREATE POLICY "Permitir gestão de usuários" ON public.users FOR ALL USING (true);
+DROP POLICY IF EXISTS "Permitir leitura para todos autenticados" ON public.settings;
+DROP POLICY IF EXISTS "Permitir atualização settings apenas para admin" ON public.settings;
+CREATE POLICY "Permitir atualização settings apenas para admin" ON public.settings FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Permitir leitura de entries" ON public.entries;
+DROP POLICY IF EXISTS "Permitir inserção e edição de entries" ON public.entries;
+CREATE POLICY "Permitir inserção e edição de entries" ON public.entries FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Permitir gestão de veículos" ON public.vehicles;
+CREATE POLICY "Permitir gestão de veículos" ON public.vehicles FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Permitir gestão de clientes" ON public.customers;
+CREATE POLICY "Permitir gestão de clientes" ON public.customers FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Permitir gestão de labels" ON public.labels;
+CREATE POLICY "Permitir gestão de labels" ON public.labels FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Permitir gestão de pagamentos" ON public.payments;
+CREATE POLICY "Permitir gestão de pagamentos" ON public.payments FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Permitir leitura e escrita de logs" ON public.audit_logs;
+CREATE POLICY "Permitir leitura e escrita de logs" ON public.audit_logs FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Permitir gestão de usuários" ON public.users;
+CREATE POLICY "Permitir gestão de usuários" ON public.users FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
 
 -- ============================================================
 -- DADOS INICIAIS (SEED DATA)

@@ -1,14 +1,19 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
 // Default credentials for user project (can be overridden via .env or UI modal)
-const DEFAULT_SUPABASE_URL = 'https://zbnwrpqmazkhjipzvqta.supabase.co';
-const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_pziwuaogLMVPei4kudchmg_CNWfabhW';
+const DEFAULT_SUPABASE_URL = 'https://brmhsroiqmiqovtrllmx.supabase.co';
+const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_65r9jp_2LsuDEyBlmQ3xJQ_TTDv2qgs';
 
 // Read from Vite environment, localStorage override, or default project
 const rawEnvUrl = import.meta.env.VITE_SUPABASE_URL;
 const rawEnvKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
-const envUrl = (rawEnvUrl && !rawEnvUrl.includes('dewcpxfdszbmgrwnjegn')) ? rawEnvUrl : DEFAULT_SUPABASE_URL;
-const envKey = (rawEnvKey && !rawEnvKey.includes('dewcpxfdszbmgrwnjegn') && rawEnvKey.length > 20) ? rawEnvKey : DEFAULT_SUPABASE_ANON_KEY;
+const isLegacyUrl = (val?: string) =>
+  !val || val.includes('dewcpxfdszbmgrwnjegn') || val.includes('zbnwrpqmazkhjipzvqta');
+const envUrl = !isLegacyUrl(rawEnvUrl) ? rawEnvUrl : DEFAULT_SUPABASE_URL;
+const envKey =
+  !isLegacyUrl(rawEnvUrl) && rawEnvKey && rawEnvKey.length > 20
+    ? rawEnvKey
+    : DEFAULT_SUPABASE_ANON_KEY;
 
 const storedConfig = (() => {
   try {
@@ -16,7 +21,7 @@ const storedConfig = (() => {
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     // Purga automaticamente configurações residuais de projetos antigos do Supabase
-    if (parsed && parsed.url && !parsed.url.includes('zbnwrpqmazkhjipzvqta')) {
+    if (parsed && parsed.url && !parsed.url.includes('brmhsroiqmiqovtrllmx')) {
       localStorage.removeItem('estacionamento_supabase_config');
       return null;
     }
