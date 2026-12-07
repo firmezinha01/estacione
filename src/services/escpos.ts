@@ -9,15 +9,22 @@ export interface EscPosOptions {
 export class EscPosBuilder {
   private buffer: number[] = [];
   private cols: number;
+  private is58mm: boolean;
 
   constructor(width: '58mm' | '80mm' = '80mm') {
-    this.cols = width === '58mm' ? 32 : 48;
+    this.is58mm = width === '58mm';
+    this.cols = this.is58mm ? 32 : 48;
     this.init();
   }
 
-  // ESC @ - Initialize printer
+  // ESC @ - Initialize printer (mantém ESC @ nos bytes 0 e 1)
   init(): this {
     this.buffer.push(0x1b, 0x40);
+    if (this.is58mm) {
+      // Na bobina 58mm, ativa modo Negrito (ESC E 1) e Dupla Impressão/Passada (ESC G 1) para impressão mais escura
+      this.buffer.push(0x1b, 0x45, 0x01);
+      this.buffer.push(0x1b, 0x47, 0x01);
+    }
     return this;
   }
 
@@ -28,9 +35,10 @@ export class EscPosBuilder {
     return this;
   }
 
-  // ESC E n - Bold text
+  // ESC E n - Bold text (em 58mm mantém negrito sempre ativo para evitar impressão apagada)
   bold(enable: boolean): this {
-    this.buffer.push(0x1b, 0x45, enable ? 1 : 0);
+    const active = this.is58mm ? true : enable;
+    this.buffer.push(0x1b, 0x45, active ? 1 : 0);
     return this;
   }
 
@@ -94,8 +102,8 @@ export class EscPosBuilder {
     // Set model 2
     this.buffer.push(0x1d, 0x28, 0x6b, 0x04, 0x00, 0x31, 0x41, 0x32, 0x00);
 
-    // Set module size (3 = medium, 4 = large)
-    const moduleSize = this.cols === 32 ? 3 : 5;
+    // Set module size (4 = crisp/dark for 58mm, 5 = large for 80mm)
+    const moduleSize = this.is58mm ? 4 : 5;
     this.buffer.push(0x1d, 0x28, 0x6b, 0x03, 0x00, 0x31, 0x43, moduleSize);
 
     // Set error correction level L (48) or M (49)

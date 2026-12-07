@@ -17,11 +17,12 @@ import { UnitManagement } from './pages/admin/UnitManagement';
 import { UserManagement } from './pages/admin/UserManagement';
 import { AuditLogsPage } from './pages/admin/AuditLogsPage';
 import { LoginPage } from './pages/auth/LoginPage';
+import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { extractTicketCode } from './utils/formatters';
 import { Entry, Vehicle } from './types/parking';
 
 const MainContent: React.FC = () => {
-  const { entries, settings, createVehicleEntry, isAuthenticated } = useParking();
+  const { entries, settings, createVehicleEntry, isAuthenticated, cloudSyncError, syncWithCloud } = useParking();
 
   // Navigation
   const [activeTab, setActiveTab] = useState<string>('patio');
@@ -152,6 +153,24 @@ const MainContent: React.FC = () => {
 
         {/* Content Viewport */}
         <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
+          {cloudSyncError && (
+            <div className="mb-4 p-3 bg-amber-950/80 border border-amber-700/70 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-amber-200 shadow-lg">
+              <div className="flex items-start sm:items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5 sm:mt-0" />
+                <span>
+                  <strong className="text-amber-300">Sincronização na nuvem pausada/offline:</strong>{' '}
+                  {cloudSyncError} Enquanto isso, os registros ficam salvos apenas neste navegador/celular.
+                </span>
+              </div>
+              <button
+                onClick={() => syncWithCloud()}
+                className="self-start sm:self-auto shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-xl transition-colors"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Tentar Sincronizar</span>
+              </button>
+            </div>
+          )}
           {activeTab === 'patio' && (
             <AttendantDashboard
               onOpenEntryModal={() => setIsEntryModalOpen(true)}

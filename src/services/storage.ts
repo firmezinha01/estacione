@@ -10,7 +10,7 @@ import {
   User,
   Vehicle,
 } from '../types/parking';
-import { extractTicketCode, generateUUID, isUUID } from '../utils/formatters';
+import { extractTicketCode, generateUUID } from '../utils/formatters';
 import {
   fetchAllFromSupabase,
   pushCustomerToSupabase,
@@ -27,6 +27,9 @@ import {
   pushUserToSupabase,
   deleteUserFromSupabase,
   pushAllLocalDataToSupabase,
+  getLastCloudSyncError,
+  hasPendingCloudSync,
+  setPendingCloudSync,
 } from './supabaseSync';
 
 const STORAGE_KEYS = {
@@ -244,12 +247,47 @@ class StorageService {
     }
   }
 
+  getCloudSyncError(): string | null {
+    return getLastCloudSyncError();
+  }
+
   /**
    * Synchronize all data from Supabase PostgreSQL cloud database into local storage
    */
   async syncFromSupabase(): Promise<boolean> {
-    const data = await fetchAllFromSupabase();
+    let data = await fetchAllFromSupabase();
     if (!data) return false;
+
+    const localCustomers = this.getCustomers();
+    const localVehicles = this.getVehicles();
+    const localEntries = this.getEntries();
+    const localLabels = this.getItem<Label[]>(STORAGE_KEYS.LABELS, []);
+    const localPayments = this.getItem<Payment[]>(STORAGE_KEYS.PAYMENTS, []);
+    const localUnits = this.getUnits();
+    const localUsers = this.getUsers();
+
+    const needsInitialPush =
+      (!data.entries || data.entries.length === 0) &&
+      (!data.customers || data.customers.length === 0) &&
+      (localEntries.length > 0 || localCustomers.length > 0 || localVehicles.length > 0);
+
+    // Se há dados pendentes criados offline/com erro ou primeira carga local -> nuvem, sobe antes de sobrescrever
+    if (hasPendingCloudSync() || needsInitialPush) {
+      const pushed = await pushAllLocalDataToSupabase(
+        localCustomers,
+        localVehicles,
+        localEntries,
+        localLabels,
+        localPayments,
+        localUnits,
+        localUsers
+      );
+      if (pushed) {
+        setPendingCloudSync(false);
+        const refreshed = await fetchAllFromSupabase();
+        if (refreshed) data = refreshed;
+      }
+    }
 
     let updated = false;
 
@@ -265,55 +303,31 @@ class StorageService {
       this.setItem(STORAGE_KEYS.USERS, data.users);
       updated = true;
     }
-    if (data.customers && data.customers.length > 0) {
-      this.setItem(STORAGE_KEYS.CUSTOMERS, data.customers);
-      updated = true;
-    }
-    if (data.vehicles && data.vehicles.length > 0) {
-      this.setItem(STORAGE_KEYS.VEHICLES, data.vehicles);
-      updated = true;
-    }
-    if (data.entries && data.entries.length > 0) {
-      this.setItem(STORAGE_KEYS.ENTRIES, data.entries);
-      updated = true;
-    }
-    if (data.labels && data.labels.length > 0) {
-      this.setItem(STORAGE_KEYS.LABELS, data.labels);
-      updated = true;
-    }
-    if (data.payments && data.payments.length > 0) {
-      this.setItem(STORAGE_KEYS.PAYMENTS, data.payments);
-      updated = true;
+    if (!hasPendingCloudSync()) {
+      if (data.customers) {
+        this.setItem(STORAGE_KEYS.CUSTOMERS, data.customers);
+        updated = true;
+      }
+      if (data.vehicles) {
+        this.setItem(STORAGE_KEYS.VEHICLES, data.vehicles);
+        updated = true;
+      }
+      if (data.entries) {
+        this.setItem(STORAGE_KEYS.ENTRIES, data.entries);
+        updated = true;
+      }
+      if (data.labels) {
+        this.setItem(STORAGE_KEYS.LABELS, data.labels);
+        updated = true;
+      }
+      if (data.payments) {
+        this.setItem(STORAGE_KEYS.PAYMENTS, data.payments);
+        updated = true;
+      }
     }
     if (data.auditLogs && data.auditLogs.length > 0) {
       this.setItem(STORAGE_KEYS.AUDIT_LOGS, data.auditLogs);
       updated = true;
-    }
-
-    // Se o banco remoto ainda estiver sem dados de clientes/veículos/entradas mas o usuário tiver no navegador,
-    // sincroniza os dados locais para o Supabase
-    const localCustomers = this.getCustomers();
-    const localVehicles = this.getVehicles();
-    const localEntries = this.getEntries();
-    const localLabels = this.getItem<Label[]>(STORAGE_KEYS.LABELS, []);
-    const localPayments = this.getItem<Payment[]>(STORAGE_KEYS.PAYMENTS, []);
-    const localUnits = this.getUnits();
-    const localUsers = this.getUsers();
-
-    if (
-      (!data.entries || data.entries.length === 0) &&
-      (!data.customers || data.customers.length === 0) &&
-      (localEntries.length > 0 || localCustomers.length > 0 || localVehicles.length > 0)
-    ) {
-      pushAllLocalDataToSupabase(
-        localCustomers,
-        localVehicles,
-        localEntries,
-        localLabels,
-        localPayments,
-        localUnits,
-        localUsers
-      ).catch(() => {});
     }
 
     return updated;
@@ -459,7 +473,7 @@ class StorageService {
     return this.getItem<Customer[]>(STORAGE_KEYS.CUSTOMERS, initialCustomers);
   }
 
-  saveCustomer(customer: Customer): Customer {
+  saveCustomer(customer: Customer, skipRemoteSync = false): Customer {
     const list = this.getCustomers();
     if (!customer.id) {
       customer.id = generateUUID();
@@ -471,7 +485,9 @@ class StorageService {
       list.push(customer);
     }
     this.setItem(STORAGE_KEYS.CUSTOMERS, list);
-    pushCustomerToSupabase(customer).catch(() => {});
+    if (!skipRemoteSync) {
+      pushCustomerToSupabase(customer).catch(() => {});
+    }
     return customer;
   }
 
@@ -509,7 +525,7 @@ class StorageService {
     return vehicles.find(v => v.placa.toUpperCase().replace(/[^A-Z0-9]/g, '') === cleanPlate);
   }
 
-  saveVehicle(vehicle: Vehicle): Vehicle {
+  saveVehicle(vehicle: Vehicle, skipRemoteSync = false): Vehicle {
     const list = this.getItem<Vehicle[]>(STORAGE_KEYS.VEHICLES, initialVehicles);
     if (!vehicle.id) {
       vehicle.id = generateUUID();
@@ -522,7 +538,9 @@ class StorageService {
       list.push(vehicle);
     }
     this.setItem(STORAGE_KEYS.VEHICLES, list);
-    pushVehicleToSupabase(vehicle).catch(() => {});
+    if (!skipRemoteSync) {
+      pushVehicleToSupabase(vehicle).catch(() => {});
+    }
     return vehicle;
   }
 
@@ -605,7 +623,7 @@ class StorageService {
         if (vehicleData.cliente_telefone?.trim()) {
           existingCust.telefone = vehicleData.cliente_telefone.trim();
         }
-        customer = this.saveCustomer(existingCust);
+        customer = this.saveCustomer(existingCust, true);
         clienteId = customer.id;
       } else {
         customer = this.saveCustomer({
@@ -616,7 +634,7 @@ class StorageService {
           ativo: true,
           consentimento_lgpd: true,
           created_at: new Date().toISOString(),
-        });
+        }, true);
         clienteId = customer.id;
       }
     } else if (clienteId) {
@@ -649,11 +667,11 @@ class StorageService {
         cliente: customer,
         created_at: new Date().toISOString(),
       };
-      this.saveVehicle(vehicle);
+      this.saveVehicle(vehicle, true);
     } else if (clienteId && vehicle.cliente_id !== clienteId) {
       vehicle.cliente_id = clienteId;
       vehicle.cliente = customer;
-      this.saveVehicle(vehicle);
+      this.saveVehicle(vehicle, true);
     } else if (customer) {
       vehicle.cliente = customer;
     }

@@ -36,10 +36,28 @@ export function generateThermalPrintHtml(
     }
   });
 
-  const widthMm = size === '58mm' ? '54mm' : '76mm';
-  const maxPx = size === '58mm' ? '220px' : '310px';
-  // Larger, bold font sizes for thermal paper (minimum 12px for 58mm, 13.5px for 80mm)
-  const baseFontSize = size === '58mm' ? '12px' : '13.5px';
+  const is58mm = size === '58mm';
+  const widthMm = is58mm ? '52mm' : '76mm';
+  const maxPx = is58mm ? '216px' : '310px';
+  // Same 13.5px legibility on 58mm and 80mm; 58mm uses thicker sans-serif + text-stroke to prevent faint thermal output
+  const baseFontSize = '13.5px';
+  const fontStack = is58mm
+    ? "'Arial', 'Segoe UI', 'Helvetica Neue', sans-serif"
+    : "'Courier New', Courier, Consolas, monospace";
+  const baseWeight = is58mm ? '900' : '700';
+  const extra58mmInkCss = is58mm
+    ? `
+      -webkit-text-stroke: 0.45px #000000 !important;
+      text-shadow: 0 0 0.35px #000000 !important;
+      font-synthesis: weight style !important;
+    `
+    : '';
+  const extra58mmWrapperCss = is58mm
+    ? `
+      filter: contrast(220%) brightness(0.88) !important;
+      padding: 3px 4px !important;
+    `
+    : '';
 
   return `
     <!DOCTYPE html>
@@ -50,7 +68,7 @@ export function generateThermalPrintHtml(
         <style>
           @page {
             margin: 0mm;
-            size: ${size === '58mm' ? '58mm auto' : '80mm auto'};
+            size: ${is58mm ? '58mm auto' : '80mm auto'};
           }
           *, *::before, *::after {
             box-sizing: border-box;
@@ -64,12 +82,13 @@ export function generateThermalPrintHtml(
             padding: 0 !important;
             background: #ffffff !important;
             color: #000000 !important;
-            font-family: 'Courier New', Courier, Consolas, monospace !important;
+            font-family: ${fontStack} !important;
             font-size: ${baseFontSize} !important;
-            font-weight: 700 !important;
+            font-weight: ${baseWeight} !important;
             line-height: 1.35;
             width: 100%;
             -webkit-font-smoothing: none;
+            ${extra58mmInkCss}
           }
           .thermal-print-wrapper {
             width: ${widthMm};
@@ -79,11 +98,14 @@ export function generateThermalPrintHtml(
             background: #ffffff !important;
             color: #000000 !important;
             text-align: center;
+            ${extra58mmWrapperCss}
           }
           /* All text elements must print solid black with bold stroke */
           body, p, span, div, strong, b, td, th {
             color: #000000 !important;
-            font-family: 'Courier New', Courier, Consolas, monospace !important;
+            font-family: ${fontStack} !important;
+            font-weight: ${baseWeight} !important;
+            ${extra58mmInkCss}
           }
           img {
             max-width: 100% !important;
@@ -92,6 +114,7 @@ export function generateThermalPrintHtml(
             margin: 4px auto !important;
             image-rendering: pixelated;
             image-rendering: crisp-edges;
+            ${is58mm ? 'filter: contrast(240%) brightness(0.85) !important;' : ''}
           }
           .hidden, [hidden] {
             display: none !important;

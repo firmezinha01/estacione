@@ -10,25 +10,83 @@ import {
   User,
   ParkingUnit,
 } from '../types/parking';
-import { generateUUID, isUUID, toValidUUID } from '../utils/formatters';
+import { generateUUID, toValidUUID } from '../utils/formatters';
 
 /**
  * Service to sync all parking operations directly with the remote Supabase database.
  * Every change in the application is persisted in real time to PostgreSQL via Supabase.
  */
 
-function logSupabaseError(context: string, error: any) {
+const PENDING_SYNC_KEY = 'estacionamento_pending_cloud_sync';
+let lastCloudSyncError: string | null = null;
+
+function isTestEnvironment(): boolean {
+  return (
+    typeof process !== 'undefined' &&
+    Boolean(process.env?.VITEST || process.env?.NODE_ENV === 'test')
+  );
+}
+
+export function getLastCloudSyncError(): string | null {
+  return lastCloudSyncError;
+}
+
+export function clearLastCloudSyncError(): void {
+  lastCloudSyncError = null;
+}
+
+export function hasPendingCloudSync(): boolean {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      return window.localStorage.getItem(PENDING_SYNC_KEY) === 'true';
+    }
+  } catch {
+    // ignore
+  }
+  return false;
+}
+
+export function setPendingCloudSync(pending: boolean): void {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      if (pending) {
+        window.localStorage.setItem(PENDING_SYNC_KEY, 'true');
+      } else {
+        window.localStorage.removeItem(PENDING_SYNC_KEY);
+      }
+    }
+  } catch {
+    // ignore
+  }
+}
+
+function recordCloudSuccess(): void {
+  lastCloudSyncError = null;
+}
+
+function recordCloudError(context: string, error: any): void {
   if (!error) return;
   const msg = typeof error === 'string' ? error : error.message || '';
-  if (
+  const isNetworkFailure =
     msg.includes('fetch failed') ||
     msg.includes('Failed to fetch') ||
     msg.includes('NetworkError') ||
-    msg.includes('TypeError')
-  ) {
-    return; // offline or sandbox test environment
+    msg.includes('ENOTFOUND') ||
+    msg.includes('ERR_NAME_NOT_RESOLVED') ||
+    msg.includes('TypeError');
+
+  if (isNetworkFailure) {
+    lastCloudSyncError =
+      'Banco Supabase inacessível no momento (verifique a internet ou se o projeto está ativo/despausado no painel do Supabase).';
+  } else {
+    lastCloudSyncError = `${context}: ${msg}`;
   }
-  console.error(`[Supabase] ${context}:`, msg, error.details || '');
+
+  setPendingCloudSync(true);
+
+  if (!isTestEnvironment() && !isNetworkFailure) {
+    console.error(`[Supabase] ${context}:`, msg, error.details || '');
+  }
 }
 
 export async function fetchAllFromSupabase(): Promise<{
@@ -42,7 +100,10 @@ export async function fetchAllFromSupabase(): Promise<{
   users?: User[];
   units?: ParkingUnit[];
 } | null> {
-  if (!supabase) return null;
+  if (!supabase) {
+    lastCloudSyncError = 'Supabase não configurado neste dispositivo.';
+    return null;
+  }
 
   try {
     const [
@@ -66,6 +127,23 @@ export async function fetchAllFromSupabase(): Promise<{
       supabase.from('users').select('*'),
       supabase.from('units').select('*'),
     ]);
+
+    const firstError =
+      settingsRes.error ||
+      customersRes.error ||
+      vehiclesRes.error ||
+      entriesRes.error ||
+      labelsRes.error ||
+      paymentsRes.error ||
+      usersRes.error ||
+      unitsRes.error;
+
+    if (firstError) {
+      recordCloudError('Erro ao ler dados do Supabase', firstError);
+      return null;
+    }
+
+    recordCloudSuccess();
 
     const result: any = {};
 
@@ -99,13 +177,13 @@ export async function fetchAllFromSupabase(): Promise<{
 
     return result;
   } catch (err: any) {
-    logSupabaseError('Falha ao sincronizar dados', err);
+    recordCloudError('Falha de rede ao buscar dados no Supabase', err);
     return null;
   }
 }
 
-export async function pushCustomerToSupabase(customer: Customer): Promise<void> {
-  if (!supabase) return;
+export async function pushCustomerToSupabase(customer: Customer): Promise<boolean> {
+  if (!supabase) return false;
   try {
     const custId = toValidUUID(customer.id);
     const { error } = await supabase.from('customers').upsert({
@@ -122,44 +200,87 @@ export async function pushCustomerToSupabase(customer: Customer): Promise<void> 
       observacoes: customer.observacoes || null,
     });
     if (error) {
-      logSupabaseError('Erro ao salvar cliente', error);
+      recordCloudError('Erro ao salvar cliente', error);
+      return false;
     }
+    recordCloudSuccess();
+    return true;
   } catch (err: any) {
-    logSupabaseError('Erro de conexão ao salvar cliente', err);
+    recordCloudError('Erro de conexão ao salvar cliente', err);
+    return false;
   }
 }
 
-export async function deleteCustomerFromSupabase(id: string): Promise<void> {
-  if (!supabase) return;
+export async function deleteCustomerFromSupabase(id: string): Promise<boolean> {
+  if (!supabase) return false;
   try {
     const custId = toValidUUID(id);
     const { error } = await supabase.from('customers').delete().eq('id', custId);
     if (error) {
-      logSupabaseError('Erro ao deletar cliente', error);
+      recordCloudError('Erro ao deletar cliente', error);
+      return false;
     }
+    recordCloudSuccess();
+    return true;
   } catch (err: any) {
-    logSupabaseError('Erro de conexão ao deletar cliente', err);
+    recordCloudError('Erro de conexão ao deletar cliente', err);
+    return false;
   }
 }
 
-export async function pushVehicleToSupabase(vehicle: Vehicle): Promise<void> {
-  if (!supabase) return;
+/**
+ * Upserts vehicle in Supabase, resolving unique plate collisions safely
+ * and returning the canonical vehicle UUID stored in PostgreSQL.
+ */
+export async function pushVehicleToSupabase(vehicle: Vehicle): Promise<string | null> {
+  if (!supabase) return null;
   try {
+    const cleanPlaca = vehicle.placa.toUpperCase().replace(/[^A-Z0-9]/g, '');
     const vehId = toValidUUID(vehicle.id);
     const clienteId = vehicle.cliente_id ? toValidUUID(vehicle.cliente_id) : null;
+
     const { error } = await supabase.from('vehicles').upsert({
       id: vehId,
-      placa: vehicle.placa.toUpperCase().replace(/[^A-Z0-9]/g, ''),
+      placa: cleanPlaca,
       modelo: vehicle.modelo,
       cor: vehicle.cor,
       tipo: vehicle.tipo,
       cliente_id: clienteId,
     });
+
     if (error) {
-      logSupabaseError('Erro ao salvar veículo', error);
+      // Handle unique constraint collision on `placa` when same plate exists with another UUID
+      if (error.code === '23505' || error.message?.includes('vehicles_placa_key')) {
+        const { data: existing, error: fetchErr } = await supabase
+          .from('vehicles')
+          .select('id')
+          .eq('placa', cleanPlaca)
+          .maybeSingle();
+
+        if (!fetchErr && existing?.id) {
+          await supabase
+            .from('vehicles')
+            .update({
+              modelo: vehicle.modelo,
+              cor: vehicle.cor,
+              tipo: vehicle.tipo,
+              cliente_id: clienteId,
+            })
+            .eq('id', existing.id);
+          recordCloudSuccess();
+          return existing.id;
+        }
+      }
+
+      recordCloudError('Erro ao salvar veículo', error);
+      return null;
     }
+
+    recordCloudSuccess();
+    return vehId;
   } catch (err: any) {
-    logSupabaseError('Erro de conexão ao salvar veículo', err);
+    recordCloudError('Erro de conexão ao salvar veículo', err);
+    return null;
   }
 }
 
@@ -169,28 +290,35 @@ export async function pushEntryToSupabase(
   payment?: Payment,
   customer?: Customer,
   vehicle?: Vehicle
-): Promise<void> {
-  if (!supabase) return;
+): Promise<boolean> {
+  if (!supabase) return false;
   try {
     // 1. Ensure Customer exists if provided
     if (customer) {
-      await pushCustomerToSupabase(customer);
+      const custOk = await pushCustomerToSupabase(customer);
+      if (!custOk) return false;
     }
 
-    // 2. Ensure Vehicle exists
+    // 2. Ensure Vehicle exists and get its canonical UUID
+    let resolvedVehicleId = toValidUUID(entry.vehicle_id);
     if (vehicle) {
-      await pushVehicleToSupabase(vehicle);
+      const savedVehId = await pushVehicleToSupabase(vehicle);
+      if (!savedVehId) return false;
+      resolvedVehicleId = savedVehId;
     }
 
     const entryId = toValidUUID(entry.id);
-    const vehId = toValidUUID(entry.vehicle_id);
-    const atendenteEntrada = entry.atendente_entrada_id ? toValidUUID(entry.atendente_entrada_id) : null;
-    const atendenteSaida = entry.atendente_saida_id ? toValidUUID(entry.atendente_saida_id) : null;
+    const atendenteEntrada = entry.atendente_entrada_id
+      ? toValidUUID(entry.atendente_entrada_id)
+      : null;
+    const atendenteSaida = entry.atendente_saida_id
+      ? toValidUUID(entry.atendente_saida_id)
+      : null;
 
     // 3. Insert Entry
     const { error: entryErr } = await supabase.from('entries').upsert({
       id: entryId,
-      vehicle_id: vehId,
+      vehicle_id: resolvedVehicleId,
       horario_entrada: entry.horario_entrada,
       horario_saida: entry.horario_saida || null,
       tempo_minutos: entry.tempo_minutos || 0,
@@ -210,7 +338,8 @@ export async function pushEntryToSupabase(
       observacoes: entry.observacoes || null,
     });
     if (entryErr) {
-      logSupabaseError('Erro ao salvar entrada', entryErr);
+      recordCloudError('Erro ao salvar entrada', entryErr);
+      return false;
     }
 
     // 4. Insert Label
@@ -226,7 +355,8 @@ export async function pushEntryToSupabase(
       utilizado_em: label.utilizado_em || null,
     });
     if (labelErr) {
-      logSupabaseError('Erro ao salvar etiqueta/label', labelErr);
+      recordCloudError('Erro ao salvar etiqueta/label', labelErr);
+      return false;
     }
 
     // 5. Insert Payment if prepaid
@@ -242,11 +372,16 @@ export async function pushEntryToSupabase(
         comprovante_codigo: payment.comprovante_codigo,
       });
       if (payErr) {
-        logSupabaseError('Erro ao salvar pagamento na entrada', payErr);
+        recordCloudError('Erro ao salvar pagamento na entrada', payErr);
+        return false;
       }
     }
+
+    recordCloudSuccess();
+    return true;
   } catch (err: any) {
-    logSupabaseError('Erro de conexão ao salvar entrada', err);
+    recordCloudError('Erro de conexão ao salvar entrada', err);
+    return false;
   }
 }
 
@@ -254,11 +389,13 @@ export async function pushCheckoutToSupabase(
   entry: Entry,
   payment: Payment,
   label?: Label
-): Promise<void> {
-  if (!supabase) return;
+): Promise<boolean> {
+  if (!supabase) return false;
   try {
     const entryId = toValidUUID(entry.id);
-    const atendenteSaida = entry.atendente_saida_id ? toValidUUID(entry.atendente_saida_id) : null;
+    const atendenteSaida = entry.atendente_saida_id
+      ? toValidUUID(entry.atendente_saida_id)
+      : null;
 
     const { error: entryErr } = await supabase
       .from('entries')
@@ -274,7 +411,8 @@ export async function pushCheckoutToSupabase(
       })
       .eq('id', entryId);
     if (entryErr) {
-      logSupabaseError('Erro ao atualizar entrada no checkout', entryErr);
+      recordCloudError('Erro ao atualizar entrada no checkout', entryErr);
+      return false;
     }
 
     const payId = toValidUUID(payment.id);
@@ -288,7 +426,8 @@ export async function pushCheckoutToSupabase(
       comprovante_codigo: payment.comprovante_codigo,
     });
     if (payErr) {
-      logSupabaseError('Erro ao salvar pagamento no checkout', payErr);
+      recordCloudError('Erro ao salvar pagamento no checkout', payErr);
+      return false;
     }
 
     if (label) {
@@ -300,19 +439,24 @@ export async function pushCheckoutToSupabase(
         })
         .eq('entry_id', entryId);
       if (lblErr) {
-        logSupabaseError('Erro ao atualizar etiqueta no checkout', lblErr);
+        recordCloudError('Erro ao atualizar etiqueta no checkout', lblErr);
+        return false;
       }
     }
+
+    recordCloudSuccess();
+    return true;
   } catch (err: any) {
-    logSupabaseError('Erro de conexão ao processar checkout', err);
+    recordCloudError('Erro de conexão ao processar checkout', err);
+    return false;
   }
 }
 
 export async function pushCancelEntryToSupabase(
   entryId: string,
   motivo: string
-): Promise<void> {
-  if (!supabase) return;
+): Promise<boolean> {
+  if (!supabase) return false;
   try {
     const id = toValidUUID(entryId);
     const { error: entryErr } = await supabase
@@ -323,7 +467,8 @@ export async function pushCancelEntryToSupabase(
       })
       .eq('id', id);
     if (entryErr) {
-      logSupabaseError('Erro ao cancelar entrada', entryErr);
+      recordCloudError('Erro ao cancelar entrada', entryErr);
+      return false;
     }
 
     const { error: lblErr } = await supabase
@@ -333,30 +478,39 @@ export async function pushCancelEntryToSupabase(
       })
       .eq('entry_id', id);
     if (lblErr) {
-      logSupabaseError('Erro ao cancelar etiqueta', lblErr);
+      recordCloudError('Erro ao cancelar etiqueta', lblErr);
+      return false;
     }
+
+    recordCloudSuccess();
+    return true;
   } catch (err: any) {
-    logSupabaseError('Erro de conexão ao cancelar ticket', err);
+    recordCloudError('Erro de conexão ao cancelar ticket', err);
+    return false;
   }
 }
 
-export async function deleteEntryFromSupabase(entryId: string): Promise<void> {
-  if (!supabase) return;
+export async function deleteEntryFromSupabase(entryId: string): Promise<boolean> {
+  if (!supabase) return false;
   try {
     const id = toValidUUID(entryId);
     await supabase.from('payments').delete().eq('entry_id', id);
     await supabase.from('labels').delete().eq('entry_id', id);
     const { error } = await supabase.from('entries').delete().eq('id', id);
     if (error) {
-      logSupabaseError('Erro ao excluir entrada', error);
+      recordCloudError('Erro ao excluir entrada', error);
+      return false;
     }
+    recordCloudSuccess();
+    return true;
   } catch (err: any) {
-    logSupabaseError('Erro de conexão ao deletar estadia', err);
+    recordCloudError('Erro de conexão ao deletar estadia', err);
+    return false;
   }
 }
 
-export async function pushUnitToSupabase(unit: ParkingUnit): Promise<void> {
-  if (!supabase) return;
+export async function pushUnitToSupabase(unit: ParkingUnit): Promise<boolean> {
+  if (!supabase) return false;
   try {
     const { error } = await supabase.from('units').upsert({
       id: unit.id,
@@ -371,62 +525,81 @@ export async function pushUnitToSupabase(unit: ParkingUnit): Promise<void> {
       ativo: unit.ativo !== false,
     });
     if (error) {
-      logSupabaseError('Erro ao salvar unidade', error);
+      recordCloudError('Erro ao salvar unidade', error);
+      return false;
     }
+    recordCloudSuccess();
+    return true;
   } catch (err: any) {
-    logSupabaseError('Erro de conexão ao salvar unidade', err);
+    recordCloudError('Erro de conexão ao salvar unidade', err);
+    return false;
   }
 }
 
-export async function deleteUnitFromSupabase(id: string): Promise<void> {
-  if (!supabase) return;
+export async function deleteUnitFromSupabase(id: string): Promise<boolean> {
+  if (!supabase) return false;
   try {
     const { error } = await supabase.from('units').delete().eq('id', id);
     if (error) {
-      logSupabaseError('Erro ao deletar unidade', error);
+      recordCloudError('Erro ao deletar unidade', error);
+      return false;
     }
+    recordCloudSuccess();
+    return true;
   } catch (err: any) {
-    logSupabaseError('Erro de conexão ao deletar unidade', err);
+    recordCloudError('Erro de conexão ao deletar unidade', err);
+    return false;
   }
 }
 
-export async function pushUserToSupabase(user: User): Promise<void> {
-  if (!supabase) return;
+export async function pushUserToSupabase(user: User): Promise<boolean> {
+  if (!supabase) return false;
   try {
     const userId = toValidUUID(user.id);
-    const { error } = await supabase.from('users').upsert({
-      id: userId,
-      nome: user.nome,
-      email: user.email,
-      senha: user.senha || '123456',
-      role: user.role,
-      unidade_id: user.unidade_id || null,
-      unidade_nome: user.unidade_nome || null,
-      ativo: user.ativo !== false,
-    });
+    const { error } = await supabase.from('users').upsert(
+      {
+        id: userId,
+        nome: user.nome,
+        email: user.email,
+        senha: user.senha || '123456',
+        role: user.role,
+        unidade_id: user.unidade_id || null,
+        unidade_nome: user.unidade_nome || null,
+        ativo: user.ativo !== false,
+      },
+      { onConflict: 'email' }
+    );
     if (error) {
-      logSupabaseError('Erro ao salvar operador', error);
+      recordCloudError('Erro ao salvar operador', error);
+      return false;
     }
+    recordCloudSuccess();
+    return true;
   } catch (err: any) {
-    logSupabaseError('Erro de conexão ao salvar operador', err);
+    recordCloudError('Erro de conexão ao salvar operador', err);
+    return false;
   }
 }
 
-export async function deleteUserFromSupabase(id: string): Promise<void> {
-  if (!supabase) return;
+export async function deleteUserFromSupabase(id: string): Promise<boolean> {
+  if (!supabase) return false;
   try {
     const userId = toValidUUID(id);
     const { error } = await supabase.from('users').delete().eq('id', userId);
     if (error) {
-      logSupabaseError('Erro ao deletar operador', error);
+      recordCloudError('Erro ao deletar operador', error);
+      return false;
     }
+    recordCloudSuccess();
+    return true;
   } catch (err: any) {
-    logSupabaseError('Erro de conexão ao deletar operador', err);
+    recordCloudError('Erro de conexão ao deletar operador', err);
+    return false;
   }
 }
 
-export async function pushSettingsToSupabase(settings: Settings): Promise<void> {
-  if (!supabase) return;
+export async function pushSettingsToSupabase(settings: Settings): Promise<boolean> {
+  if (!supabase) return false;
   try {
     const settingsId = toValidUUID(settings.id);
     const { error } = await supabase
@@ -452,15 +625,19 @@ export async function pushSettingsToSupabase(settings: Settings): Promise<void> 
       })
       .eq('id', settingsId);
     if (error) {
-      logSupabaseError('Erro ao salvar configurações', error);
+      recordCloudError('Erro ao salvar configurações', error);
+      return false;
     }
+    recordCloudSuccess();
+    return true;
   } catch (err: any) {
-    logSupabaseError('Erro de conexão ao salvar configurações', err);
+    recordCloudError('Erro de conexão ao salvar configurações', err);
+    return false;
   }
 }
 
-export async function pushAuditLogToSupabase(log: AuditLog): Promise<void> {
-  if (!supabase) return;
+export async function pushAuditLogToSupabase(log: AuditLog): Promise<boolean> {
+  if (!supabase) return false;
   try {
     const logId = toValidUUID(log.id);
     const usuarioId = log.usuario_id ? toValidUUID(log.usuario_id) : null;
@@ -474,10 +651,15 @@ export async function pushAuditLogToSupabase(log: AuditLog): Promise<void> {
       data_hora: log.data_hora,
     });
     if (error) {
-      logSupabaseError('Erro ao registrar log de auditoria', error);
+      // Não marca pending sync global por audit log, apenas registra erro se não for rede
+      if (!isTestEnvironment() && !error.message?.includes('fetch')) {
+        console.warn('[Supabase] Erro ao registrar log de auditoria:', error.message);
+      }
+      return false;
     }
-  } catch (err: any) {
-    logSupabaseError('Erro de conexão ao registrar log', err);
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -493,20 +675,21 @@ export async function pushAllLocalDataToSupabase(
   payments: Payment[],
   units: ParkingUnit[],
   users: User[]
-): Promise<void> {
-  if (!supabase) return;
+): Promise<boolean> {
+  if (!supabase) return false;
+  let allOk = true;
   try {
     for (const u of units) {
-      await pushUnitToSupabase(u);
+      if (!(await pushUnitToSupabase(u))) allOk = false;
     }
     for (const usr of users) {
-      await pushUserToSupabase(usr);
+      if (!(await pushUserToSupabase(usr))) allOk = false;
     }
     for (const c of customers) {
-      await pushCustomerToSupabase(c);
+      if (!(await pushCustomerToSupabase(c))) allOk = false;
     }
     for (const v of vehicles) {
-      await pushVehicleToSupabase(v);
+      if (!(await pushVehicleToSupabase(v))) allOk = false;
     }
     for (const e of entries) {
       const lbl = labels.find(l => l.entry_id === e.id) || {
@@ -519,9 +702,14 @@ export async function pushAllLocalDataToSupabase(
         impresso_em: e.horario_entrada,
       };
       const pay = payments.find(p => p.entry_id === e.id);
-      await pushEntryToSupabase(e, lbl, pay);
+      if (!(await pushEntryToSupabase(e, lbl, pay))) allOk = false;
     }
+    if (allOk) {
+      setPendingCloudSync(false);
+    }
+    return allOk;
   } catch (err: any) {
-    logSupabaseError('Falha ao sincronizar dados locais para a nuvem', err);
+    recordCloudError('Falha ao sincronizar dados locais para a nuvem', err);
+    return false;
   }
 }

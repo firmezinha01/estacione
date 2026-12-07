@@ -21,7 +21,7 @@ export const ThermalTicket: React.FC<ThermalTicketProps> = ({
   useEffect(() => {
     const ticketCode = entry.label?.codigo_unico || entry.id;
     // Higher pixel dimensions to ensure crisp lines on 203 DPI thermal heads
-    const qrPixelWidth = size === '58mm' ? 160 : 200;
+    const qrPixelWidth = 200;
 
     QRCode.toDataURL(ticketCode, {
       width: qrPixelWidth,
@@ -47,6 +47,8 @@ export const ThermalTicket: React.FC<ThermalTicketProps> = ({
       style={{
         letterSpacing: '0px',
         color: '#000000',
+        fontWeight: is58mm ? 900 : undefined,
+        WebkitTextStroke: is58mm ? '0.25px #000000' : undefined,
       }}
     >
       {/* Establishment Header */}

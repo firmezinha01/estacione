@@ -32,6 +32,8 @@ interface ParkingContextType {
   vehicles: Vehicle[];
   customers: Customer[];
   auditLogs: AuditLog[];
+  cloudSyncError: string | null;
+  syncWithCloud: () => Promise<void>;
   refreshData: () => void;
   createVehicleEntry: (
     vehicleData: {
@@ -85,6 +87,7 @@ export const ParkingProvider: React.FC<{ children: ReactNode }> = ({ children })
   const [vehicles, setVehicles] = useState<Vehicle[]>(() => storage.getVehicles());
   const [customers, setCustomers] = useState<Customer[]>(() => storage.getCustomers());
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>(() => storage.getAuditLogs());
+  const [cloudSyncError, setCloudSyncError] = useState<string | null>(() => storage.getCloudSyncError());
 
   const refreshData = () => {
     setEntries(storage.getEntries());
@@ -94,20 +97,52 @@ export const ParkingProvider: React.FC<{ children: ReactNode }> = ({ children })
     setUnits(storage.getUnits());
     setAuditLogs(storage.getAuditLogs());
     setCurrentUser(storage.getCurrentUser());
+    setCloudSyncError(storage.getCloudSyncError());
+  };
+
+  const syncWithCloud = async () => {
+    const hasUpdates = await storage.syncFromSupabase();
+    if (hasUpdates) {
+      refreshData();
+    } else {
+      setCloudSyncError(storage.getCloudSyncError());
+    }
   };
 
   useEffect(() => {
     storage.init();
     refreshData();
     // Synchronize live cloud data from Supabase PostgreSQL
-    storage.syncFromSupabase().then(hasUpdates => {
-      if (hasUpdates) {
-        refreshData();
+    syncWithCloud();
+
+    const handleVisibilityOrFocus = () => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        syncWithCloud();
       }
-    });
+    };
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('focus', handleVisibilityOrFocus);
+      document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+    }
+
+    const pollTimer = setInterval(() => {
+      syncWithCloud();
+    }, 15000);
+
+    return () => {
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('focus', handleVisibilityOrFocus);
+        document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+      }
+      clearInterval(pollTimer);
+    };
   }, []);
 
   const login = async (email: string, pass: string): Promise<{ success: boolean; message?: string }> => {
+    // Tenta buscar operadores/unidades mais recentes antes de validar login
+    await syncWithCloud();
+
     const cleanUser = email.trim().toLowerCase();
     const cleanPass = pass.trim();
 
@@ -269,6 +304,7 @@ export const ParkingProvider: React.FC<{ children: ReactNode }> = ({ children })
       }
     );
     refreshData();
+    setTimeout(() => setCloudSyncError(storage.getCloudSyncError()), 1500);
     return result;
   };
 
@@ -281,6 +317,7 @@ export const ParkingProvider: React.FC<{ children: ReactNode }> = ({ children })
   ) => {
     const result = storage.processCheckout(entryId, paymentMethod, valorFinal, desconto, acrescimo);
     refreshData();
+    setTimeout(() => setCloudSyncError(storage.getCloudSyncError()), 1500);
     return result;
   };
 
@@ -349,6 +386,8 @@ export const ParkingProvider: React.FC<{ children: ReactNode }> = ({ children })
         vehicles,
         customers,
         auditLogs,
+        cloudSyncError,
+        syncWithCloud,
         refreshData,
         createVehicleEntry,
         checkoutEntry,
