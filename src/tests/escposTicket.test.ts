@@ -80,17 +80,20 @@ describe('ESC/POS Thermal Ticket & Single QR Builder', () => {
     expect(lastBytes).toContain(0x56);
   });
 
-  it('deve incluir textos essenciais como nome, placa, diária pré-paga e código do ticket', () => {
+  it('deve gerar ticket compacto padronizado sem blocos removidos para economizar papel', () => {
     const bytes = buildTicketEscPos(mockEntry, mockSettings, '80mm');
     const textDecoder = new TextDecoder('latin1');
     const decoded = textDecoder.decode(bytes);
 
     expect(decoded).toContain('ESTACIONE FACIL');
     expect(decoded).toContain('BRA2E19');
-    expect(decoded).toContain('DIARIA FIXA (PRE-PAGA)');
-    expect(decoded).toContain('VALOR DIARIA: R$ 50,00');
-    expect(decoded).toContain('PAGO NA ENTRADA');
     expect(decoded).toContain('BRA2E19-890123');
+    expect(decoded).not.toContain('COMPROVANTE DE ENTRADA');
+    expect(decoded).not.toContain('DIARIA FIXA (PRE-PAGA)');
+    expect(decoded).not.toContain('VALOR DIARIA:');
+    expect(decoded).not.toContain('SAIDA LIBERADA NO CAIXA');
+    expect(decoded).not.toContain('Apresente este QR Code na saida');
+    expect(decoded).not.toContain('DADOS PROTEGIDOS PELA LGPD');
   });
 
   it('deve gerar comprovante de saída/recibo com dados do pagamento', () => {

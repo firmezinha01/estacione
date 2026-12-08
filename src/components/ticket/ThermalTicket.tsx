@@ -38,12 +38,12 @@ export const ThermalTicket: React.FC<ThermalTicketProps> = ({
 
   const is58mm = size === '58mm';
   const widthClass = is58mm ? 'ticket-58mm' : 'ticket-80mm';
-  const qrDisplayPx = is58mm ? '140px' : '175px';
+  const qrDisplayPx = is58mm ? '118px' : '138px';
 
   return (
     <div
       id="printable-ticket"
-      className={`${widthClass} mx-auto bg-white text-black font-mono text-center shadow-lg border-2 border-black rounded p-3 selection:bg-none`}
+      className={`${widthClass} mx-auto bg-white text-black font-mono text-center shadow-lg border-2 border-black rounded p-2 selection:bg-none`}
       style={{
         letterSpacing: '0px',
         color: '#000000',
@@ -64,17 +64,17 @@ export const ThermalTicket: React.FC<ThermalTicketProps> = ({
       <div className="text-xs font-bold text-black leading-tight">{settings.endereco}</div>
       <div className="text-xs font-bold text-black">Tel: {settings.telefone}</div>
 
-      <div className="border-t-2 border-dashed border-black my-2"></div>
+      <div className="border-t-2 border-dashed border-black my-1"></div>
 
-      {/* Ticket / Receipt Header */}
-      <div className="font-black text-sm uppercase tracking-wider text-black">
-        {isReceipt ? '*** RECIBO DE PAGAMENTO ***' : '*** TICKET DE ENTRADA ***'}
-      </div>
-      <div className="text-xs font-black text-black font-mono">
-        Nº {entry.label?.codigo_unico || entry.id.substring(0, 8).toUpperCase()}
-      </div>
-
-      <div className="border-t-2 border-dashed border-black my-2"></div>
+      {/* Receipt Header (apenas para recibo de pagamento) */}
+      {isReceipt && (
+        <>
+          <div className="font-black text-sm uppercase tracking-wider text-black">
+            *** RECIBO DE PAGAMENTO ***
+          </div>
+          <div className="border-t-2 border-dashed border-black my-1"></div>
+        </>
+      )}
 
       {/* Vehicle Info */}
       <div className="text-xs font-bold text-black uppercase tracking-wider">PLACA DO VEÍCULO</div>
@@ -102,10 +102,10 @@ export const ThermalTicket: React.FC<ThermalTicketProps> = ({
         </div>
       )}
 
-      <div className="border-t-2 border-dashed border-black my-2"></div>
+      <div className="border-t-2 border-dashed border-black my-1"></div>
 
       {/* Entry Time / Times */}
-      <div className="text-xs text-left space-y-1 text-black font-bold">
+      <div className="text-xs text-left space-y-0.5 text-black font-bold">
         <div className="flex justify-between items-center">
           <span>Entrada:</span>
           <span className="font-black font-mono text-black">{formatDateTime(entry.horario_entrada)}</span>
@@ -127,31 +127,11 @@ export const ThermalTicket: React.FC<ThermalTicketProps> = ({
         )}
       </div>
 
-      {/* Rates Table / Summary */}
+      {/* Rates Table / Summary (compacto e padronizado sem bloco redundante de diária pré-paga) */}
       {!isReceipt ? (
-        entry.tipo_cobranca === 'diaria_fixa' ? (
-          <div className="my-2 p-2 border-2 border-black rounded text-xs text-left leading-snug text-black bg-white">
-            <div className="font-black text-center text-black mb-1 text-xs">
-              {entry.pago_na_entrada ? '★ DIÁRIA PRÉ-PAGA (PAGO NA ENTRADA) ★' : '★ TARIFA DIÁRIA FIXA ★'}
-            </div>
-            <div className="flex justify-between items-center text-sm font-black pt-0.5">
-              <span>Valor da Diária:</span>
-              <span className="font-mono text-base">{formatBRL(entry.valor_diaria_fixa || settings.tarifa_diaria)}</span>
-            </div>
-            {entry.pago_na_entrada ? (
-              <div className="mt-1 pt-1 border-t border-dashed border-black text-xs font-black text-black text-center uppercase">
-                PAGAMENTO CONFIRMADO ({entry.payment?.metodo?.toUpperCase() || 'QUITADO'})
-                <div className="text-[10px] font-bold">Saída liberada sem cobrança adicional</div>
-              </div>
-            ) : (
-              <div className="mt-1 pt-1 border-t border-dashed border-black text-xs font-bold text-center">
-                Valor fixo a pagar na saída
-              </div>
-            )}
-          </div>
-        ) : (
-          <div className="my-2 p-2 border-2 border-black rounded text-xs text-left leading-snug text-black bg-white">
-            <div className="font-black text-center text-black mb-1">TABELA DE TARIFAS</div>
+        entry.tipo_cobranca !== 'diaria_fixa' ? (
+          <div className="my-1 p-1.5 border-2 border-black rounded text-xs text-left leading-tight text-black bg-white">
+            <div className="font-black text-center text-black mb-0.5">TABELA DE TARIFAS</div>
             <div className="flex justify-between font-bold">
               <span>Tolerância gratuita:</span>
               <span className="font-black font-mono">{settings.tolerancia_minutos} min</span>
@@ -169,10 +149,10 @@ export const ThermalTicket: React.FC<ThermalTicketProps> = ({
               <span className="font-black font-mono">{formatBRL(settings.tarifa_diaria)}</span>
             </div>
           </div>
-        )
+        ) : null
       ) : (
         /* Receipt Payment Breakdown */
-        <div className="my-2 p-2 border-2 border-black rounded text-xs text-left leading-snug text-black bg-white">
+        <div className="my-1 p-1.5 border-2 border-black rounded text-xs text-left leading-tight text-black bg-white">
           <div className="flex justify-between font-bold">
             <span>Tarifa:</span>
             <span className="font-mono font-black">{formatBRL(entry.tarifa_calculada)}</span>
@@ -202,8 +182,8 @@ export const ThermalTicket: React.FC<ThermalTicketProps> = ({
         </div>
       )}
 
-      {/* QR Code Section - EXACTLY ONE QR Code (No duplicates) */}
-      <div className="my-2 flex flex-col items-center">
+      {/* QR Code Section - EXACTLY ONE QR Code (Compacto e padronizado) */}
+      <div className="my-1 flex flex-col items-center">
         {qrDataUrl ? (
           <img
             src={qrDataUrl}
@@ -223,25 +203,22 @@ export const ThermalTicket: React.FC<ThermalTicketProps> = ({
             Gerando QR Code...
           </div>
         )}
-        <div className="text-[11px] font-black text-black mt-1 uppercase tracking-wide">
-          {isReceipt
-            ? 'Comprovante emitido'
-            : 'Apresente este QR Code no caixa ao sair'}
-        </div>
+        {isReceipt && (
+          <div className="text-[11px] font-black text-black mt-0.5 uppercase tracking-wide">
+            Comprovante emitido
+          </div>
+        )}
       </div>
 
-      <div className="border-t-2 border-dashed border-black my-2"></div>
+      <div className="border-t-2 border-dashed border-black my-1"></div>
 
-      {/* Legal & Disclaimer Footer */}
+      {/* Footer */}
       <div className="text-[10px] font-bold text-black leading-tight text-center">
         {settings.mensagem_rodape}
       </div>
-      <div className="text-[9px] font-black text-black mt-1 uppercase text-center">
-        Em conformidade com a LGPD • Proteção de dados
-      </div>
 
       {/* Cut Guide Line */}
-      <div className="mt-3 pt-1 border-b-2 border-dashed border-black text-[10px] font-black text-black text-center">
+      <div className="mt-1.5 pt-0.5 border-b-2 border-dashed border-black text-[10px] font-black text-black text-center">
         ✂ - - - - - - - - - CORTE AQUI - - - - - - - - - ✂
       </div>
     </div>

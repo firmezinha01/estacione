@@ -85,9 +85,9 @@ export class EscPosBuilder {
     return this;
   }
 
-  // Feed and cut paper
+  // Feed and cut paper (compact feed to save paper)
   cut(): this {
-    this.lineFeed(3);
+    this.lineFeed(2);
     // GS V 66 0 (Feed and partial cut)
     this.buffer.push(0x1d, 0x56, 0x42, 0x00);
     return this;
@@ -152,11 +152,6 @@ export function buildTicketEscPos(entry: Entry, settings: Settings, width: '58mm
   b.textLine(`Tel: ${settings.telefone}`);
   b.divider('=');
 
-  // Ticket Title
-  b.bold(true).textLine('COMPROVANTE DE ENTRADA').bold(false);
-  b.textLine(`TICKET: ${entry.label?.codigo_unico || entry.id.substring(0, 8).toUpperCase()}`);
-  b.divider('-');
-
   // Vehicle Info
   b.textLine('PLACA DO VEICULO:');
   b.bold(true).size('double').textLine(entry.vehicle?.placa || 'SEM PLACA');
@@ -177,19 +172,7 @@ export function buildTicketEscPos(entry: Entry, settings: Settings, width: '58mm
   b.align('left');
   b.textLine(`Entrada: ${formatDateTime(entry.horario_entrada)}`);
 
-  if (entry.tipo_cobranca === 'diaria_fixa') {
-    b.divider('-');
-    b.align('center').bold(true);
-    b.textLine(entry.pago_na_entrada ? '*** DIARIA FIXA (PRE-PAGA) ***' : '*** TARIFA DIARIA FIXA ***');
-    b.textLine(`VALOR DIARIA: ${formatBRL(entry.valor_diaria_fixa || settings.tarifa_diaria)}`);
-    if (entry.pago_na_entrada) {
-      b.textLine(`PAGO NA ENTRADA (${entry.payment?.metodo ? entry.payment.metodo.toUpperCase() : 'QUITADO'})`);
-      b.textLine('SAIDA LIBERADA NO CAIXA');
-    } else {
-      b.textLine('A pagar no momento da saida');
-    }
-    b.bold(false);
-  } else {
+  if (entry.tipo_cobranca !== 'diaria_fixa') {
     b.textLine(`Tolerancia: ${settings.tolerancia_minutos} minutos`);
     b.textLine(`1a Hora: ${formatBRL(settings.tarifa_hora)} | Adicional: ${formatBRL(settings.tarifa_adicional_hora)}/h`);
     b.textLine(`Diaria: ${formatBRL(settings.tarifa_diaria)}`);
@@ -200,16 +183,12 @@ export function buildTicketEscPos(entry: Entry, settings: Settings, width: '58mm
   b.align('center');
   const qrData = entry.label?.qrcode || `${window.location.origin}/validar/${entry.label?.codigo_unico || entry.id}`;
   b.qrCode(qrData);
-  b.bold(true).textLine(`COD: ${entry.label?.codigo_unico || entry.id.substring(0, 8).toUpperCase()}`).bold(false);
-  b.textLine('Apresente este QR Code na saida');
 
   b.divider('-');
 
-  // Footer & Disclaimer
+  // Footer
   b.align('center');
   b.textLine(settings.mensagem_rodape);
-  b.lineFeed(1);
-  b.textLine('--- DADOS PROTEGIDOS PELA LGPD ---');
 
   b.cut();
   return b.build();

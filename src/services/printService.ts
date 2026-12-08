@@ -85,7 +85,7 @@ export function generateThermalPrintHtml(
             font-family: ${fontStack} !important;
             font-size: ${baseFontSize} !important;
             font-weight: ${baseWeight} !important;
-            line-height: 1.35;
+            line-height: 1.25;
             width: 100%;
             -webkit-font-smoothing: none;
             ${extra58mmInkCss}
@@ -94,12 +94,15 @@ export function generateThermalPrintHtml(
             width: ${widthMm};
             max-width: ${maxPx};
             margin: 0 auto;
-            padding: 4px 6px;
+            padding: 2px 4px;
             background: #ffffff !important;
             color: #000000 !important;
             text-align: center;
             ${extra58mmWrapperCss}
           }
+          .my-2, .my-1 { margin-top: 2px !important; margin-bottom: 2px !important; }
+          .mt-3, .mt-1\\.5, .mt-1 { margin-top: 2px !important; }
+          .p-3, .p-2, .p-1\\.5 { padding: 2px !important; }
           /* All text elements must print solid black with bold stroke */
           body, p, span, div, strong, b, td, th {
             color: #000000 !important;
