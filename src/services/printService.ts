@@ -85,7 +85,7 @@ export function generateThermalPrintHtml(
             font-family: ${fontStack} !important;
             font-size: ${baseFontSize} !important;
             font-weight: ${baseWeight} !important;
-            line-height: 1.25;
+            line-height: 1.15;
             width: 100%;
             -webkit-font-smoothing: none;
             ${extra58mmInkCss}
@@ -94,15 +94,21 @@ export function generateThermalPrintHtml(
             width: ${widthMm};
             max-width: ${maxPx};
             margin: 0 auto;
-            padding: 2px 4px;
+            padding: 1px 4px;
             background: #ffffff !important;
             color: #000000 !important;
             text-align: center;
             ${extra58mmWrapperCss}
           }
-          .my-2, .my-1 { margin-top: 2px !important; margin-bottom: 2px !important; }
-          .mt-3, .mt-1\\.5, .mt-1 { margin-top: 2px !important; }
-          .p-3, .p-2, .p-1\\.5 { padding: 2px !important; }
+          .my-2, .my-1, .my-0\\.5 { margin-top: 1px !important; margin-bottom: 1px !important; }
+          .mt-3, .mt-1\\.5, .mt-1, .mt-0\\.5 { margin-top: 1px !important; }
+          .p-3, .p-2, .p-1\\.5, .p-0\\.5 { padding: 1px !important; }
+          .flex { display: flex !important; }
+          .flex-col { flex-direction: column !important; }
+          .justify-between { justify-content: space-between !important; }
+          .items-center { align-items: center !important; }
+          .border-t-2 { border-top: 1px dashed #000000 !important; height: 0 !important; }
+          .border-b-2, .border-b { border-bottom: 1px dashed #000000 !important; }
           /* All text elements must print solid black with bold stroke */
           body, p, span, div, strong, b, td, th {
             color: #000000 !important;
@@ -114,7 +120,7 @@ export function generateThermalPrintHtml(
             max-width: 100% !important;
             height: auto !important;
             display: block !important;
-            margin: 4px auto !important;
+            margin: 1px auto !important;
             image-rendering: pixelated;
             image-rendering: crisp-edges;
             ${is58mm ? 'filter: contrast(240%) brightness(0.85) !important;' : ''}

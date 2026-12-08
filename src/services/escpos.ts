@@ -102,8 +102,8 @@ export class EscPosBuilder {
     // Set model 2
     this.buffer.push(0x1d, 0x28, 0x6b, 0x04, 0x00, 0x31, 0x41, 0x32, 0x00);
 
-    // Set module size (4 = crisp/dark for 58mm, 5 = large for 80mm)
-    const moduleSize = this.is58mm ? 4 : 5;
+    // Set module size (3 = compact/crisp for 58mm, 4 = compact for 80mm)
+    const moduleSize = this.is58mm ? 3 : 4;
     this.buffer.push(0x1d, 0x28, 0x6b, 0x03, 0x00, 0x31, 0x43, moduleSize);
 
     // Set error correction level L (48) or M (49)
@@ -115,9 +115,8 @@ export class EscPosBuilder {
       this.buffer.push(data.charCodeAt(i));
     }
 
-    // Print symbol
+    // Print symbol (sem lineFeed extra após QR para diminuir espaço até o rodapé)
     this.buffer.push(0x1d, 0x28, 0x6b, 0x03, 0x00, 0x31, 0x51, 0x30);
-    this.lineFeed(1);
     return this;
   }
 
@@ -179,15 +178,10 @@ export function buildTicketEscPos(entry: Entry, settings: Settings, width: '58mm
   }
   b.divider('-');
 
-  // QR Code
+  // QR Code + Footer direto sem divisórias extras
   b.align('center');
   const qrData = entry.label?.qrcode || `${window.location.origin}/validar/${entry.label?.codigo_unico || entry.id}`;
   b.qrCode(qrData);
-
-  b.divider('-');
-
-  // Footer
-  b.align('center');
   b.textLine(settings.mensagem_rodape);
 
   b.cut();

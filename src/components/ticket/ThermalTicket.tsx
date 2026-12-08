@@ -38,12 +38,12 @@ export const ThermalTicket: React.FC<ThermalTicketProps> = ({
 
   const is58mm = size === '58mm';
   const widthClass = is58mm ? 'ticket-58mm' : 'ticket-80mm';
-  const qrDisplayPx = is58mm ? '118px' : '138px';
+  const qrDisplayPx = is58mm ? '82px' : '90px';
 
   return (
     <div
       id="printable-ticket"
-      className={`${widthClass} mx-auto bg-white text-black font-mono text-center shadow-lg border-2 border-black rounded p-2 selection:bg-none`}
+      className={`${widthClass} mx-auto bg-white text-black font-mono text-center shadow-lg border-2 border-black rounded p-1.5 selection:bg-none`}
       style={{
         letterSpacing: '0px',
         color: '#000000',
@@ -182,13 +182,13 @@ export const ThermalTicket: React.FC<ThermalTicketProps> = ({
         </div>
       )}
 
-      {/* QR Code Section - EXACTLY ONE QR Code (Compacto e padronizado) */}
-      <div className="my-1 flex flex-col items-center">
+      {/* QR Code Section - Compacto entre Entrada e Obrigado pela preferência */}
+      <div className="my-0.5 flex flex-col items-center">
         {qrDataUrl ? (
           <img
             src={qrDataUrl}
             alt="QR Code"
-            className="block mx-auto border-2 border-black p-0.5 bg-white"
+            className="block mx-auto border border-black bg-white"
             style={{
               width: qrDisplayPx,
               height: qrDisplayPx,
@@ -197,10 +197,10 @@ export const ThermalTicket: React.FC<ThermalTicketProps> = ({
           />
         ) : (
           <div
-            className="flex items-center justify-center border-2 border-black bg-white text-xs font-bold"
+            className="flex items-center justify-center border border-black bg-white text-xs font-bold"
             style={{ width: qrDisplayPx, height: qrDisplayPx }}
           >
-            Gerando QR Code...
+            QR Code
           </div>
         )}
         {isReceipt && (
@@ -210,15 +210,13 @@ export const ThermalTicket: React.FC<ThermalTicketProps> = ({
         )}
       </div>
 
-      <div className="border-t-2 border-dashed border-black my-1"></div>
-
       {/* Footer */}
-      <div className="text-[10px] font-bold text-black leading-tight text-center">
+      <div className="text-[10px] font-bold text-black leading-tight text-center mt-0.5">
         {settings.mensagem_rodape}
       </div>
 
       {/* Cut Guide Line */}
-      <div className="mt-1.5 pt-0.5 border-b-2 border-dashed border-black text-[10px] font-black text-black text-center">
+      <div className="mt-1 pt-0.5 border-b border-dashed border-black text-[10px] font-black text-black text-center">
         ✂ - - - - - - - - - CORTE AQUI - - - - - - - - - ✂
       </div>
     </div>
