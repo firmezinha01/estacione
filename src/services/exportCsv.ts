@@ -20,6 +20,7 @@ export function exportEntriesToCsv(entries: Entry[], filename = 'relatorio-estad
     'Valor Total Pago',
     'Forma de Pagamento',
     'Status',
+    'Observacoes',
   ];
 
   const rows = entries.map(e => [
@@ -40,6 +41,7 @@ export function exportEntriesToCsv(entries: Entry[], filename = 'relatorio-estad
     `"${formatBRL(e.valor_total)}"`,
     `"${e.payment?.metodo ? e.payment.metodo.toUpperCase() : '-'}"`,
     `"${e.status.toUpperCase()}"`,
+    `"${(e.observacoes || '').replace(/"/g, '""')}"`,
   ]);
 
   const totalTarifa = entries.reduce((acc, curr) => acc + (curr.tarifa_calculada || 0), 0);
@@ -68,6 +70,7 @@ export function exportEntriesToCsv(entries: Entry[], filename = 'relatorio-estad
     `"${formatBRL(totalGeral)}"`,
     '""',
     '"TOTALIZADO"',
+    '""',
   ];
 
   const csvContent =

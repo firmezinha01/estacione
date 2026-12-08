@@ -14,6 +14,7 @@ import {
   Printer,
   Percent,
   PlusCircle,
+  FileText,
 } from 'lucide-react';
 import { useParking } from '../../context/ParkingContext';
 import { Entry, PaymentMethod } from '../../types/parking';
@@ -178,6 +179,16 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
             </span>
           </div>
         </div>
+
+        {/* Entry Observations */}
+        {entry.observacoes && (
+          <div className="mb-4 p-3 bg-amber-950/40 border border-amber-800/60 rounded-xl text-xs text-amber-200 flex items-start gap-2">
+            <FileText className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+            <div className="break-words">
+              <strong className="text-amber-300">Observação da Entrada:</strong> {entry.observacoes}
+            </div>
+          </div>
+        )}
 
         {/* Mensalista Banner */}
         {isMensalista && (

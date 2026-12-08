@@ -65,12 +65,14 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onSelectEntryForPrint 
         const customer = e.vehicle?.cliente?.nome?.toLowerCase() || '';
         const model = e.vehicle?.modelo?.toLowerCase() || '';
         const unitName = e.unidade_nome?.toLowerCase() || '';
+        const obs = e.observacoes?.toLowerCase() || '';
         if (
           !plate.includes(term) &&
           !ticket.includes(term) &&
           !customer.includes(term) &&
           !model.includes(term) &&
-          !unitName.includes(term)
+          !unitName.includes(term) &&
+          !obs.includes(term)
         ) {
           return false;
         }
@@ -450,6 +452,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onSelectEntryForPrint 
                 <th className="py-3 px-4">Unidade</th>
                 <th className="py-3 px-4">Veículo</th>
                 <th className="py-3 px-4">Cliente</th>
+                <th className="py-3 px-4">Observações</th>
                 <th className="py-3 px-4">Entrada</th>
                 <th className="py-3 px-4">Saída</th>
                 <th className="py-3 px-4">Permanência</th>
@@ -461,7 +464,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onSelectEntryForPrint 
             <tbody className="divide-y divide-slate-800/60 font-sans">
               {filteredEntries.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="py-8 text-center text-slate-500">
+                  <td colSpan={11} className="py-8 text-center text-slate-500">
                     Nenhum registro encontrado no período selecionado
                     {activeUnitObj ? ` para a unidade ${activeUnitObj.nome}` : ''}.
                   </td>
@@ -492,6 +495,15 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onSelectEntryForPrint 
                       <td className="py-3 px-4 text-slate-300">
                         {entry.vehicle?.cliente?.nome || (
                           <span className="text-slate-500">Avulso</span>
+                        )}
+                      </td>
+                      <td className="py-3 px-4 text-slate-300 max-w-[200px]">
+                        {entry.observacoes ? (
+                          <span className="text-amber-300/90 text-[11px] break-words block" title={entry.observacoes}>
+                            {entry.observacoes}
+                          </span>
+                        ) : (
+                          <span className="text-slate-600">-</span>
                         )}
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap text-slate-300">
@@ -553,7 +565,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onSelectEntryForPrint 
               <tfoot className="bg-slate-950/95 text-white font-bold border-t-2 border-slate-700 text-xs">
                 <tr>
                   <td
-                    colSpan={7}
+                    colSpan={8}
                     className="py-4 px-4 text-right uppercase tracking-wider text-slate-300 font-mono"
                   >
                     SOMA TOTAL DE TODOS OS TICKETS

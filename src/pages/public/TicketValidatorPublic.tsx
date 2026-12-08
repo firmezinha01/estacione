@@ -9,6 +9,7 @@ import {
   Receipt,
   ArrowLeft,
   Camera,
+  FileText,
 } from 'lucide-react';
 import { useParking } from '../../context/ParkingContext';
 import { Entry } from '../../types/parking';
@@ -242,6 +243,15 @@ export const TicketValidatorPublic: React.FC<TicketValidatorPublicProps> = ({
                   </span>
                 </div>
               </div>
+
+              {searchedEntry.observacoes && (
+                <div className="p-3 bg-amber-950/35 border border-amber-800/60 rounded-xl text-xs text-amber-200 flex items-start gap-2">
+                  <FileText className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                  <div className="break-words">
+                    <strong className="text-amber-300">Observações:</strong> {searchedEntry.observacoes}
+                  </div>
+                </div>
+              )}
 
               {/* Financial Box */}
               <div className="p-3.5 bg-slate-950/80 border border-slate-800 rounded-xl flex items-center justify-between text-xs">

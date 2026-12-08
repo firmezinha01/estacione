@@ -15,6 +15,7 @@ import {
   UserCheck,
   RefreshCw,
   Phone,
+  FileText,
 } from 'lucide-react';
 import { useParking } from '../../context/ParkingContext';
 import { Entry, VehicleType } from '../../types/parking';
@@ -62,13 +63,15 @@ export const AttendantDashboard: React.FC<AttendantDashboardProps> = ({
     const ticket = entry.label?.codigo_unico?.toUpperCase().replace(/[^A-Z0-9]/g, '') || '';
     const customer = entry.vehicle?.cliente?.nome?.toUpperCase() || '';
     const model = entry.vehicle?.modelo?.toUpperCase() || '';
+    const obs = entry.observacoes?.toUpperCase() || '';
 
     const matchesSearch =
       !cleanSearch ||
       plate.includes(cleanSearch) ||
       ticket.includes(cleanSearch) ||
       customer.includes(cleanSearch) ||
-      model.includes(cleanSearch);
+      model.includes(cleanSearch) ||
+      obs.includes(searchTerm.trim().toUpperCase());
 
     const matchesCategory =
       categoryFilter === 'all' ||
@@ -356,6 +359,16 @@ export const AttendantDashboard: React.FC<AttendantDashboardProps> = ({
                         : formatBRL(calc.valorFinal)}
                     </span>
                   </div>
+
+                  {/* Observations */}
+                  {entry.observacoes && (
+                    <div className="mt-2.5 p-2 bg-amber-950/35 border border-amber-800/50 rounded-xl text-xs text-amber-200 flex items-start gap-1.5">
+                      <FileText className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
+                      <span className="break-words">
+                        <strong className="text-amber-300">Obs:</strong> {entry.observacoes}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Card Actions Footer */}
