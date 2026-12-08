@@ -63,7 +63,8 @@ export const TicketValidatorPublic: React.FC<TicketValidatorPublicProps> = ({
       setCode(initialCode);
       doSearch(initialCode);
     }
-  }, [initialCode, entries]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialCode]);
 
   const handleSearch = (e?: React.FormEvent) => {
     if (e) e.preventDefault();

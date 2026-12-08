@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Car,
   Bike,
@@ -54,36 +54,43 @@ export const VehicleEntryModal: React.FC<VehicleEntryModalProps> = ({
   const [metodoPagamentoEntrada, setMetodoPagamentoEntrada] = useState<PaymentMethod>('pix');
   const [dinheiroEntradaRecebido, setDinheiroEntradaRecebido] = useState<string>('');
 
-  // Reset form when modal opens & register ESC key
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  // Reset form ONLY when modal opens (never reset mid-typing on background sync)
   useEffect(() => {
-    if (isOpen) {
-      setPlaca('');
-      setModelo('');
-      setCor('');
-      setTipo('carro');
-      setClienteId('');
-      setNomeCliente('');
-      setWhatsappCliente('');
-      setObservacoes('');
-      setMatchedCustomer(null);
-      setPrinterSize(settings.impressora_padrao || '80mm');
-      setValorDiaria('');
-      setPagoNaEntrada(false);
-      setMetodoPagamentoEntrada('pix');
-      setDinheiroEntradaRecebido('');
+    if (!isOpen) return;
+    setPlaca('');
+    setModelo('');
+    setCor('');
+    setTipo('carro');
+    setClienteId('');
+    setNomeCliente('');
+    setWhatsappCliente('');
+    setObservacoes('');
+    setMatchedCustomer(null);
+    setPrinterSize(settings.impressora_padrao || '80mm');
+    setValorDiaria('');
+    setPagoNaEntrada(false);
+    setMetodoPagamentoEntrada('pix');
+    setDinheiroEntradaRecebido('');
 
-      const defaultUnit = selectedUnitId !== 'all' ? selectedUnitId : (units[0]?.id || '');
-      setUnidadeId(defaultUnit);
+    const defaultUnit = selectedUnitId !== 'all' ? selectedUnitId : (units[0]?.id || '');
+    setUnidadeId(defaultUnit);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
 
-      const handleKeyDown = (e: KeyboardEvent) => {
-        if (e.key === 'Escape') {
-          onClose();
-        }
-      };
-      window.addEventListener('keydown', handleKeyDown);
-      return () => window.removeEventListener('keydown', handleKeyDown);
-    }
-  }, [isOpen, settings.impressora_padrao, onClose, selectedUnitId, units]);
+  // Register ESC key without triggering form resets
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onCloseRef.current();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen]);
 
   // Auto-detect existing vehicle on plate typing
   const handlePlateChange = (val: string) => {

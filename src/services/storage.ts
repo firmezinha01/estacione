@@ -289,44 +289,50 @@ class StorageService {
       }
     }
 
+    const setIfChanged = <T>(key: string, value: T): boolean => {
+      try {
+        const serialized = JSON.stringify(value);
+        const current = this.isLocalStorageAvailable()
+          ? localStorage.getItem(key)
+          : this.memoryStore[key];
+        if (current === serialized) return false;
+        this.setItem(key, value);
+        return true;
+      } catch {
+        this.setItem(key, value);
+        return true;
+      }
+    };
+
     let updated = false;
 
-    if (data.settings) {
-      this.setItem(STORAGE_KEYS.SETTINGS, data.settings);
+    if (data.settings && setIfChanged(STORAGE_KEYS.SETTINGS, data.settings)) {
       updated = true;
     }
-    if (data.units && data.units.length > 0) {
-      this.setItem(STORAGE_KEYS.UNITS, data.units);
+    if (data.units && data.units.length > 0 && setIfChanged(STORAGE_KEYS.UNITS, data.units)) {
       updated = true;
     }
-    if (data.users && data.users.length > 0) {
-      this.setItem(STORAGE_KEYS.USERS, data.users);
+    if (data.users && data.users.length > 0 && setIfChanged(STORAGE_KEYS.USERS, data.users)) {
       updated = true;
     }
     if (!hasPendingCloudSync()) {
-      if (data.customers) {
-        this.setItem(STORAGE_KEYS.CUSTOMERS, data.customers);
+      if (data.customers && setIfChanged(STORAGE_KEYS.CUSTOMERS, data.customers)) {
         updated = true;
       }
-      if (data.vehicles) {
-        this.setItem(STORAGE_KEYS.VEHICLES, data.vehicles);
+      if (data.vehicles && setIfChanged(STORAGE_KEYS.VEHICLES, data.vehicles)) {
         updated = true;
       }
-      if (data.entries) {
-        this.setItem(STORAGE_KEYS.ENTRIES, data.entries);
+      if (data.entries && setIfChanged(STORAGE_KEYS.ENTRIES, data.entries)) {
         updated = true;
       }
-      if (data.labels) {
-        this.setItem(STORAGE_KEYS.LABELS, data.labels);
+      if (data.labels && setIfChanged(STORAGE_KEYS.LABELS, data.labels)) {
         updated = true;
       }
-      if (data.payments) {
-        this.setItem(STORAGE_KEYS.PAYMENTS, data.payments);
+      if (data.payments && setIfChanged(STORAGE_KEYS.PAYMENTS, data.payments)) {
         updated = true;
       }
     }
-    if (data.auditLogs && data.auditLogs.length > 0) {
-      this.setItem(STORAGE_KEYS.AUDIT_LOGS, data.auditLogs);
+    if (data.auditLogs && data.auditLogs.length > 0 && setIfChanged(STORAGE_KEYS.AUDIT_LOGS, data.auditLogs)) {
       updated = true;
     }
 
